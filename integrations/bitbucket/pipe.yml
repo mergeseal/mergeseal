@@ -1,0 +1,111 @@
+name: MergeSeal
+image: mergeseal/bitbucket-pipe:0.3.0
+description: "Verify or seal an agent commit. Enforce mode fails the step. Keyless OIDC can seal."
+repository: https://github.com/mergeseal/mergeseal
+maintainer:
+  name: MergeSeal
+  website: https://mergeseal.dev
+  email: team@mergeseal.dev
+vendor:
+  name: MergeSeal
+  website: https://mergeseal.dev
+  email: team@mergeseal.dev
+tags:
+  - security
+  - ci
+variables:
+  MODE:
+    name: Mode
+    description: "Choice. verify checks a compact seal, seal mints one, and gate runs the coding gate."
+    default: "verify"
+    required: false
+  ENFORCE:
+    name: Enforce
+    description: "Boolean. true fails the step when the check fails. false prints the failure and exits 0."
+    default: "true"
+    required: false
+  WARN_ONLY:
+    name: Warn only
+    description: "Boolean. true is the opposite of enforce. It cannot be true when enforce is true."
+    default: "false"
+    required: false
+  OIDC:
+    name: Keyless OIDC
+    description: "Boolean. true on seal uses BITBUCKET_STEP_OIDC_TOKEN and signs without a stored key."
+    default: "false"
+    required: false
+  OIDC_AUDIENCE:
+    name: OIDC audience
+    description: "String. Expected aud claim. Empty accepts the audience Bitbucket put on the token."
+    default: ""
+    required: false
+  TOKEN:
+    name: Token
+    description: "String. Compact seal to verify. Empty reads the Agent-Certificate-Portable trailer."
+    default: ""
+    required: false
+  PUBLIC_KEY:
+    name: Public key
+    description: "String. Ed25519 public key for verify. base64url, 64 hex characters, or did:key."
+    default: ""
+    required: false
+  PRIVATE_KEY:
+    name: Private key
+    description: "String. Ed25519 private key for seal. Pass it as a secured variable. Empty with OIDC mints a key."
+    default: ""
+    required: false
+  NOW:
+    name: Now
+    description: "String. Verification or issuance time in milliseconds. Empty uses the clock."
+    default: ""
+    required: false
+  REV:
+    name: Revision
+    description: "String. Commit to read when TOKEN is empty."
+    default: "HEAD"
+    required: false
+  BASE:
+    name: Base
+    description: "String. Base revision for gate. Empty skips it."
+    default: ""
+    required: false
+  ISSUER_JWKS:
+    name: Issuer JWKS
+    description: "String. Issuer JWKS path for a gate command. Omitted when the file is not present."
+    default: ""
+    required: false
+  HOST:
+    name: Host
+    description: "Choice. cursor, claude-code, codex, windsurf, or cli. Used when sealing."
+    default: "cli"
+    required: false
+  AGENT_ID:
+    name: Agent id
+    description: "String. Agent id for seal. Empty with OIDC uses a digest of the OIDC subject."
+    default: ""
+    required: false
+  ISSUED_AT:
+    name: Issued at
+    description: "String. Issuance time in milliseconds. Empty uses now."
+    default: ""
+    required: false
+  FRESH_UNTIL:
+    name: Fresh until
+    description: "String. Fresh-until time in milliseconds. Empty uses now plus FRESH_WINDOW."
+    default: ""
+    required: false
+  EXPIRES_AT:
+    name: Expires at
+    description: "String. Expiry time in milliseconds. Empty uses fresh-until."
+    default: ""
+    required: false
+  FRESH_WINDOW:
+    name: Fresh window
+    description: "String. Milliseconds added to now when FRESH_UNTIL is empty."
+    default: "86400000"
+    required: false
+  REPO:
+    name: Repository
+    description: "String. Checkout to read. Empty uses BITBUCKET_CLONE_DIR."
+    default: ""
+    required: false

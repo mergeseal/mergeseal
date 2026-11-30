@@ -24,7 +24,8 @@ The next step is a Sandbox thesis for the Agentic AI Foundation and an in-toto p
 After the predicate is stable, deepen integrations with open agent hosts and CI.
 
 - Cursor, Claude Code, Codex, and Windsurf already have local shims. Those shims emit one compact certificate and do not open a socket.
-- The work after that is shared CI, forge checks, and other open-source agents that can carry the same trailer.
+- The root GitHub Action and `integrations/bitbucket/` run that check on the forge runner. Keyless OIDC signing is opt-in on seal. Verification of the seal does not call a registry.
+- The work after that is other open-source agents that can carry the same trailer.
 - An integration that needs an account, or a network call, to verify a seal is out of scope.
 
 ## v1.0

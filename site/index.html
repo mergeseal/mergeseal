@@ -91,11 +91,12 @@
 					<article class="panel wide">
 						<h3>GitHub Action</h3>
 						<p>
-							The action's name is MergeSeal. It runs the offline check and
-							does not upload source. On GitHub the action is
-							<code>mergeseal/mergeseal/.github/actions/coding-gate@v0.2.0</code>.
-							The step reads <code>dist/cli.js</code> from the checkout, so
-							build first.
+							The action's name is MergeSeal. The root
+							<code>action.yml</code> is the Marketplace entry. It runs the
+							offline check and does not upload source. Build
+							<code>dist/cli.js</code> first.
+							<code>enforce: "true"</code> fails the job. Bitbucket Pipelines
+							runs the pipe in <code>integrations/bitbucket/</code>.
 						</p>
 						<pre><code>name: MergeSeal
 on: pull_request
@@ -109,9 +110,10 @@ jobs:
           node-version: "22"
       - run: npm ci
       - run: npm run build
-      - uses: ./.github/actions/coding-gate
+      - uses: ./
         with:
-          warn-only: "true"</code></pre>
+          command: gate
+          enforce: "true"</code></pre>
 					</article>
 				</div>
 			</section>

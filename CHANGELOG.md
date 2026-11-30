@@ -4,6 +4,11 @@ Copyright 2026 MergeSeal. MergeSeal <team@mergeseal.dev>
 
 ## Unreleased
 
+### v0.3.0
+
+- The root GitHub Action is the Marketplace entry. `action.yml` names author MergeSeal, sets the green shield branding, and publishes typed inputs and outputs. `enforce` fails the job. `keyless` (and `oidc`) uses the same Fulcio signing path as the coding-gate action, and only after the offline gate passes. `.github/actions/coding-gate` still applies hold and status labels.
+- `integrations/bitbucket/` is a Bitbucket Pipelines pipe. `MODE` is `verify` or `seal`. `ENFORCE` fails the step. `OIDC` binds the step token into a portable seal and does not call Fulcio. The sample pipeline runs the entrypoint in the checkout. This repository does not publish the image.
+
 - The in-toto receipt predicate writes the seal's issuance time as RFC 3339 (`YYYY-MM-DDTHH:mm:ss.sssZ`). `signDsseEnvelope` is an opt-in DSSE wrapper. The export command still prints the bare statement. The compact trailer bytes are unchanged.
 - The coding-gate action can set one pull request label from the offline checks: `sealed: tests ran, no test files modified`, `unsealed / tests touched`, or `unsealed`. Create, attach, and delete send the full name, so a comma in the sealed label stays part of that name.
 - `npx mergeseal init` writes the Cursor rule and skill. No account, no API key, no network call.

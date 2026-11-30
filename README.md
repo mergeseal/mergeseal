@@ -42,6 +42,8 @@ With `--json`, exit 1 and exit 2 print one object with `ok`, `error`, `exit`, an
 - [skills/mergeseal/SKILL.md](skills/mergeseal/SKILL.md)
 - [templates/cursor-mergeseal.mdc](templates/cursor-mergeseal.mdc)
 - [docs/cli-contract.md](docs/cli-contract.md)
+- [docs/github-action.md](docs/github-action.md)
+- [docs/bitbucket-pipelines.md](docs/bitbucket-pipelines.md)
 - [docs/ucan-biscuit.md](docs/ucan-biscuit.md)
 
 The core plus one seal is at most 192 bytes. Nothing in that check uploads source, prompts, diffs, or claim values.
@@ -111,11 +113,17 @@ Exit 0 is verified, exit 1 is a policy or verify failure, and exit 2 is a usage 
 
 ### GitHub Action
 
-The action's display name is MergeSeal. It runs the offline coding gate and does not upload source.
+The Marketplace action is the root `action.yml`. Its name is MergeSeal, the author is MergeSeal, and the branding is a green shield. It runs on the runner. It does not upload source, prompts, diffs, or claim values. Build `dist/cli.js` first. The full input list is in [docs/github-action.md](docs/github-action.md).
+
+`command` is `gate`, `verify`, or `seal`. `enforce: "true"` fails the job when the check fails. `enforce: "false"` prints the failure and exits 0. `warn-only: "true"` is that same non-enforcing path, and it cannot be combined with `enforce: "true"`.
+
+`keyless: "true"` is the v0.2.0 GitHub Actions OIDC path. `oidc: "true"` is the same switch. The workflow needs `id-token: write`. The action runs the offline gate first. It calls `mergeseal keyless seal` only when that gate JSON has `ok: true`. A failed gate, including one that exited 0 because enforce is off, does not call Fulcio. The default does not request a token.
 
 ```yaml
 name: MergeSeal
 on: pull_request
+permissions:
+  contents: read
 jobs:
   seal:
     runs-on: ubuntu-latest
@@ -126,14 +134,13 @@ jobs:
           node-version: "22"
       - run: npm ci
       - run: npm run build
-      - uses: ./.github/actions/coding-gate
+      - uses: ./
         with:
-          warn-only: "true"
+          command: gate
+          enforce: "true"
 ```
 
-On GitHub that action is `mergeseal/mergeseal/.github/actions/coding-gate@v0.2.0`. The step reads `dist/cli.js` from the checkout, so build first. Set `hold: "true"` to label and draft an uncertified pull request until a receipt is attached.
-
-Opt-in keyless signing sets `keyless: "true"`. The workflow needs `id-token: write`. The action still runs the offline gate first. It requests an OIDC token only after that gate passes, then writes a Fulcio-backed bundle. The default `keyless: "false"` does not request a token.
+Set `hold: "true"` to label and draft an uncertified pull request until a receipt is attached. That path also runs `.github/actions/coding-gate` and needs `pull-requests: write`. Keyless signing adds `id-token: write` and `keyless: "true"`. The released composite action remains `mergeseal/mergeseal/.github/actions/coding-gate@v0.2.0`.
 
 ```yaml
 permissions:
@@ -149,10 +156,32 @@ jobs:
           node-version: "22"
       - run: npm ci
       - run: npm run build
-      - uses: ./.github/actions/coding-gate
+      - uses: ./
         with:
+          command: gate
+          enforce: "true"
           keyless: "true"
 ```
+
+Publishing this action to the GitHub Marketplace is a separate maintainer step. This repository does not publish it.
+
+### Bitbucket Pipelines
+
+`integrations/bitbucket/` is a pipe for the portable seal. `MODE=verify` checks a compact seal or the `Agent-Certificate-Portable` trailer. `MODE=seal` mints one. `ENFORCE=true` fails the step. `OIDC=true` on a step with `oidc: true` binds `BITBUCKET_STEP_OIDC_TOKEN` into that portable seal. It does not call Fulcio. The copy-paste pipeline is [integrations/bitbucket/bitbucket-pipelines.yml](integrations/bitbucket/bitbucket-pipelines.yml). Details are in [docs/bitbucket-pipelines.md](docs/bitbucket-pipelines.md).
+
+```yaml
+- step:
+    name: MergeSeal verify
+    script:
+      - npm ci
+      - npm run build
+      - export MODE=verify
+      - export ENFORCE=true
+      - export PUBLIC_KEY="$MERGESEAL_PUBLIC_KEY"
+      - bash integrations/bitbucket/pipe.sh
+```
+
+The step runs `integrations/bitbucket/pipe.sh` in the checkout. It does not pull an image. This repository does not publish `mergeseal/bitbucket-pipe`.
 
 ### Cursor, Claude Code, Codex, and Windsurf
 

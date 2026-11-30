@@ -236,6 +236,12 @@ mergeseal-portable status
 
 UCAN, Biscuit, and Macaroons say what is allowed. MergeSeal says which checks passed on this diff. The did:key trust root, the Biscuit facts, and a 3-line authorizer are in docs/ucan-biscuit.md. `gate --biscuit-facts` adds those facts only after a certificate verifies. With `--json` they are the `biscuitFacts` string on the one object.
 
+## CI
+
+The Marketplace action is the root `action.yml`. Author is MergeSeal. Branding is a green shield. `command` is `gate`, `verify`, or `seal`. `enforce: "true"` fails the job. `keyless: "true"` calls `mergeseal keyless seal` only after the offline gate passes. Build `dist/cli.js` first. See docs/github-action.md.
+
+Bitbucket Pipelines uses `integrations/bitbucket/pipe.sh`. `MODE=verify` checks a seal. `MODE=seal` mints one. `OIDC=true` reads `BITBUCKET_STEP_OIDC_TOKEN`. See docs/bitbucket-pipelines.md.
+
 ## Ecosystem
 
 MergeSeal is the small offline receipt. in-toto and Sigstore are the larger archive. `mergeseal export --format in-toto` verifies the compact seal first and prints one in-toto Statement v1 (`https://mergeseal.dev/receipt/v1`). Exit 0 prints that statement. Exit 1 is a verify failure. Exit 2 is usage. The statement is not a Fulcio certificate, a Rekor entry, or a DSSE envelope. Details are in docs/ucan-biscuit.md.

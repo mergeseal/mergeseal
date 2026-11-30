@@ -1,0 +1,59 @@
+# Copy this file to the repository root as bitbucket-pipelines.yml.
+# The step builds the CLI in the checkout and runs the pipe entrypoint there.
+# It does not pull a published pipe image. This repository does not publish one.
+# Put PUBLIC_KEY and PRIVATE_KEY in secured repository variables.
+
+image: node:22
+
+pipelines:
+  pull-requests:
+    "**":
+      - step:
+          name: MergeSeal verify
+          caches:
+            - node
+          script:
+            - npm ci
+            - npm run build
+            - export MODE=verify
+            - export ENFORCE=true
+            - export PUBLIC_KEY="$MERGESEAL_PUBLIC_KEY"
+            - export NOW="${MERGESEAL_NOW:-}"
+            - bash integrations/bitbucket/pipe.sh
+  branches:
+    main:
+      - step:
+          name: MergeSeal verify main
+          script:
+            - npm ci
+            - npm run build
+            - export MODE=verify
+            - export ENFORCE=true
+            - export PUBLIC_KEY="$MERGESEAL_PUBLIC_KEY"
+            - bash integrations/bitbucket/pipe.sh
+  custom:
+    seal:
+      - step:
+          name: MergeSeal seal
+          oidc: true
+          script:
+            - npm ci
+            - npm run build
+            - export MODE=seal
+            - export ENFORCE=true
+            - export OIDC=true
+            - export NOW="${MERGESEAL_NOW:-}"
+            - bash integrations/bitbucket/pipe.sh
+    seal-with-key:
+      - step:
+          name: MergeSeal seal with a secured key
+          script:
+            - npm ci
+            - npm run build
+            - export MODE=seal
+            - export ENFORCE=true
+            - export OIDC=false
+            - export PRIVATE_KEY="$MERGESEAL_KEY"
+            - export AGENT_ID="$BITBUCKET_COMMIT"
+            - export NOW="${MERGESEAL_NOW:-}"
+            - bash integrations/bitbucket/pipe.sh

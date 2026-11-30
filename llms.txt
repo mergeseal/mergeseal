@@ -41,6 +41,12 @@ npx mergeseal mcp
 
 `--yes` installs sealing for the hosts it detects. The install merges and does not remove unrelated hooks. `mergeseal mcp` is a local stdio JSON-RPC server with `mergeseal_verify`, `mergeseal_inspect`, and `mergeseal_seal`.
 
+## CI
+
+The root GitHub Action is MergeSeal. `command` is `gate`, `verify`, or `seal`. `enforce: "true"` fails the job. `keyless: "true"` is GitHub Actions OIDC signing through Fulcio, and only after the gate passes. See docs/github-action.md.
+
+Bitbucket Pipelines runs `integrations/bitbucket/pipe.sh` with `MODE=verify` or `MODE=seal`. See docs/bitbucket-pipelines.md.
+
 Exit codes:
 
 - 0 verified

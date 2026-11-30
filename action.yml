@@ -1,0 +1,189 @@
+name: MergeSeal
+description: "Verify agent commits offline. Enforce mode fails the job. Keyless OIDC can seal."
+author: MergeSeal
+branding:
+  icon: shield
+  color: green
+inputs:
+  command:
+    description: "Choice. gate runs the coding gate, verify checks a compact seal, and seal mints one."
+    required: false
+    default: "gate"
+  enforce:
+    description: "Boolean. true fails the job when the check fails. false prints the failure and exits 0."
+    required: false
+    default: "true"
+  warn-only:
+    description: "Boolean. true is the opposite of enforce. It cannot be true when enforce is true."
+    required: false
+    default: "false"
+  oidc:
+    description: "Boolean. Same switch as keyless. true uses GitHub Actions OIDC and Fulcio."
+    required: false
+    default: "false"
+  keyless:
+    description: "Boolean. true signs with GitHub Actions OIDC and Fulcio after a passing gate."
+    required: false
+    default: "false"
+  payload-file:
+    description: "String. Payload for keyless seal when command is seal."
+    required: false
+    default: ""
+  bundle:
+    description: "String. Keyless bundle path for keyless verify."
+    required: false
+    default: ""
+  bundle-out:
+    description: "String. Where keyless seal writes the bundle. Empty uses a temp file."
+    required: false
+    default: ""
+  fulcio-root:
+    description: "String. PEM trust root for keyless verify."
+    required: false
+    default: ""
+  certificate-identity:
+    description: "String. Expected SAN for keyless verify. Do not set this with the regexp."
+    required: false
+    default: ""
+  certificate-identity-regexp:
+    description: "String. SAN pattern for keyless verify. Do not set this with certificate-identity."
+    required: false
+    default: ""
+  certificate-oidc-issuer:
+    description: "String. Expected OIDC issuer for keyless verify. Empty uses the GitHub Actions issuer."
+    required: false
+    default: ""
+  rev:
+    description: "String. Commit to check. Ignored when base is set."
+    required: false
+    default: "HEAD"
+  base:
+    description: "String. Require a certificate on every commit after this revision."
+    required: false
+    default: ""
+  issuer-jwks:
+    description: "String. Issuer JWKS path. Omitted when the file is not present."
+    required: false
+    default: ".agent-cert/issuer.jwks.json"
+  now:
+    description: "String. Verification or issuance time in milliseconds. Empty uses the clock."
+    required: false
+    default: ""
+  token:
+    description: "String. Compact seal to verify. Empty reads the Agent-Certificate-Portable trailer."
+    required: false
+    default: ""
+  public-key:
+    description: "String. Ed25519 public key for verify. base64url, 64 hex characters, or did:key."
+    required: false
+    default: ""
+  private-key:
+    description: "String. Ed25519 private key for seal. Empty with oidc mints an ephemeral key."
+    required: false
+    default: ""
+  host:
+    description: "Choice. cursor, claude-code, codex, windsurf, or cli. Used when sealing."
+    required: false
+    default: "cli"
+  agent-id:
+    description: "String. Agent id for seal. Empty with oidc uses a digest of the OIDC subject."
+    required: false
+    default: ""
+  issued-at:
+    description: "String. Issuance time in milliseconds. Empty uses now."
+    required: false
+    default: ""
+  fresh-until:
+    description: "String. Fresh-until time in milliseconds. Empty uses now plus fresh-window."
+    required: false
+    default: ""
+  expires-at:
+    description: "String. Expiry time in milliseconds. Empty uses fresh-until."
+    required: false
+    default: ""
+  fresh-window:
+    description: "String. Milliseconds added to now when fresh-until is empty."
+    required: false
+    default: "86400000"
+  hold:
+    description: "Boolean. When command is gate, draft and label an uncertified pull request."
+    required: false
+    default: "false"
+  label:
+    description: "Boolean. When command is gate, apply one status label. Empty follows hold."
+    required: false
+    default: ""
+outputs:
+  ok:
+    description: "Boolean. true when the check passed."
+    value: "${{ steps.mergeseal.outputs.ok }}"
+  summary:
+    description: "String. Plain-English verdict."
+    value: "${{ steps.mergeseal.outputs.summary }}"
+  token:
+    description: "String. Compact seal written by seal. Empty for gate and verify."
+    value: "${{ steps.mergeseal.outputs.token }}"
+  public-key:
+    description: "String. Public key minted for a portable seal. Empty for keyless."
+    value: "${{ steps.mergeseal.outputs.public-key }}"
+  certificate-identity:
+    description: "String. SAN from a keyless seal or verify. Empty otherwise."
+    value: "${{ steps.mergeseal.outputs.certificate-identity }}"
+  certificate-oidc-issuer:
+    description: "String. OIDC issuer from a keyless bundle. Empty otherwise."
+    value: "${{ steps.mergeseal.outputs.certificate-oidc-issuer }}"
+  bundle:
+    description: "String. Path of the keyless bundle. Empty when keyless did not sign."
+    value: "${{ steps.mergeseal.outputs.bundle }}"
+  exit-code:
+    description: "String. 0 verified, 1 policy or verify failed, 2 usage or config."
+    value: "${{ steps.mergeseal.outputs.exit-code }}"
+  badge:
+    description: "String. pass or fail from the coding gate. Empty for verify and seal."
+    value: "${{ steps.mergeseal.outputs.badge }}"
+runs:
+  using: composite
+  steps:
+    - name: MergeSeal
+      id: mergeseal
+      shell: bash
+      env:
+        MERGESEAL_COMMAND: "${{ inputs.command }}"
+        MERGESEAL_ENFORCE: "${{ inputs.enforce }}"
+        MERGESEAL_WARN_ONLY: "${{ inputs.warn-only }}"
+        MERGESEAL_OIDC: "${{ inputs.oidc }}"
+        MERGESEAL_KEYLESS: "${{ inputs.keyless }}"
+        MERGESEAL_PAYLOAD: "${{ inputs.payload-file }}"
+        MERGESEAL_BUNDLE: "${{ inputs.bundle }}"
+        MERGESEAL_BUNDLE_OUT: "${{ inputs.bundle-out }}"
+        MERGESEAL_FULCIO_ROOT: "${{ inputs.fulcio-root }}"
+        MERGESEAL_CERTIFICATE_IDENTITY: "${{ inputs.certificate-identity }}"
+        MERGESEAL_CERTIFICATE_IDENTITY_REGEXP: "${{ inputs.certificate-identity-regexp }}"
+        MERGESEAL_CERTIFICATE_OIDC_ISSUER: "${{ inputs.certificate-oidc-issuer }}"
+        MERGESEAL_REV: "${{ inputs.rev }}"
+        MERGESEAL_BASE: "${{ inputs.base }}"
+        MERGESEAL_JWKS: "${{ inputs.issuer-jwks }}"
+        MERGESEAL_NOW: "${{ inputs.now }}"
+        MERGESEAL_TOKEN: "${{ inputs.token }}"
+        MERGESEAL_PUBLIC_KEY: "${{ inputs.public-key }}"
+        MERGESEAL_PRIVATE_KEY: "${{ inputs.private-key }}"
+        MERGESEAL_HOST: "${{ inputs.host }}"
+        MERGESEAL_AGENT_ID: "${{ inputs.agent-id }}"
+        MERGESEAL_ISSUED_AT: "${{ inputs.issued-at }}"
+        MERGESEAL_FRESH_UNTIL: "${{ inputs.fresh-until }}"
+        MERGESEAL_EXPIRES_AT: "${{ inputs.expires-at }}"
+        MERGESEAL_FRESH_WINDOW: "${{ inputs.fresh-window }}"
+        MERGESEAL_HOLD: "${{ inputs.hold }}"
+        MERGESEAL_LABEL: "${{ inputs.label }}"
+      run: bash "$GITHUB_ACTION_PATH/integrations/github/run.sh"
+    - name: Hold an uncertified pull request
+      if: "always() && inputs.command == 'gate' && (inputs.hold == 'true' || inputs.label == 'true')"
+      uses: ./.github/actions/coding-gate
+      with:
+        warn-only: "${{ inputs.enforce == 'false' || inputs.warn-only == 'true' }}"
+        rev: "${{ inputs.rev }}"
+        base: "${{ inputs.base }}"
+        issuer-jwks: "${{ inputs.issuer-jwks }}"
+        now: "${{ inputs.now }}"
+        hold: "${{ inputs.hold }}"
+        label: "${{ inputs.label }}"
