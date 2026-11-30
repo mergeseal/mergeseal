@@ -135,4 +135,6 @@ stdio JSON-RPC 2.0. One JSON object per line. Methods: `initialize`, `tools/list
 
 `npx mergeseal gate --biscuit-facts` adds `biscuitFacts` when the gate verified a certificate. With `--json` that string is a field on the one object. A failed check omits the field, and exit 1 still carries `ok`, `error`, `exit`, and `next`. See [ucan-biscuit.md](ucan-biscuit.md).
 
-`npx mergeseal export --format in-toto` verifies the compact seal first. Exit 0 prints one in-toto Statement v1 and nothing else. Exit 1 is a verify failure. Exit 2 is usage. With `--json`, a failure is still the error object with `ok`, `error`, `exit`, and `next`.
+`npx mergeseal export --format in-toto` verifies the compact seal first. Exit 0 prints one in-toto Statement v1 and nothing else. The predicate type is `https://mergeseal.dev/receipt/v1`. `predicate.timestamp` is the seal's issuance time in RFC 3339 form `YYYY-MM-DDTHH:mm:ss.sssZ`. Exit 1 is a verify failure. Exit 2 is usage. `--format dsse` is usage: this command does not wrap a DSSE envelope. `signDsseEnvelope` is the opt-in wrapper. With `--json`, a failure is still the error object with `ok`, `error`, `exit`, and `next`.
+
+Copyright 2026 MergeSeal. MergeSeal <team@mergeseal.dev>

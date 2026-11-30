@@ -1,0 +1,72 @@
+# Copyright 2026 MergeSeal
+# MergeSeal <team@mergeseal.dev>
+# OpenSSF Security Insights 2.2.0 for the MergeSeal repository.
+header:
+  schema-version: 2.2.0
+  last-updated: "2026-11-30"
+  last-reviewed: "2026-11-30"
+  url: https://github.com/mergeseal/mergeseal/raw/main/SECURITY_INSIGHTS.yml
+  comment: |
+    Single-repository Security Insights file for MergeSeal.
+    Project page: https://mergeseal.dev
+    Repository: https://github.com/mergeseal/mergeseal
+    Vulnerability policy: SECURITY.md
+    License: Apache-2.0
+
+project:
+  name: MergeSeal
+  homepage: https://mergeseal.dev
+  roadmap: https://github.com/mergeseal/mergeseal/blob/main/ROADMAP.md
+  administrators:
+    - name: MergeSeal
+      affiliation: MergeSeal
+      email: team@mergeseal.dev
+      primary: true
+  repositories:
+    - name: mergeseal
+      url: https://github.com/mergeseal/mergeseal
+      comment: |
+        The MergeSeal repository. Offline Ed25519 receipts for agent code changes.
+  vulnerability-reporting:
+    reports-accepted: true
+    bug-bounty-available: false
+    policy: https://github.com/mergeseal/mergeseal/blob/main/SECURITY.md
+    contact:
+      name: MergeSeal
+      affiliation: MergeSeal
+      email: team@mergeseal.dev
+      primary: true
+    comment: |
+      Report vulnerabilities through the policy in SECURITY.md.
+      Do not include source, prompts, diffs, or claim values in the report.
+  documentation:
+    code-of-conduct: https://github.com/mergeseal/mergeseal/blob/main/CODE_OF_CONDUCT.md
+    quickstart-guide: https://github.com/mergeseal/mergeseal/blob/main/spec/quickstart.md
+    signature-verification: https://github.com/mergeseal/mergeseal/blob/main/spec/portable.md
+
+repository:
+  url: https://github.com/mergeseal/mergeseal
+  status: active
+  accepts-change-request: true
+  accepts-automated-change-request: true
+  core-team:
+    - name: MergeSeal
+      affiliation: MergeSeal
+      email: team@mergeseal.dev
+      primary: true
+  license:
+    url: https://www.apache.org/licenses/LICENSE-2.0.txt
+    expression: Apache-2.0
+  documentation:
+    contributing-guide: https://github.com/mergeseal/mergeseal/blob/main/CONTRIBUTING.md
+    governance: https://github.com/mergeseal/mergeseal/blob/main/GOVERNANCE.md
+    review-policy: https://github.com/mergeseal/mergeseal/blob/main/CONTRIBUTING.md
+    security-policy: https://github.com/mergeseal/mergeseal/blob/main/SECURITY.md
+  security:
+    assessments:
+      self:
+        comment: |
+          MergeSeal checks an Ed25519 seal on the machine that already has the commit.
+          The check does not upload source, prompts, diffs, or claim values.
+          A third-party assessment is not published. Vulnerability reports follow SECURITY.md.
+        date: "2026-11-30"

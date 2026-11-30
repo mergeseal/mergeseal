@@ -1,0 +1,47 @@
+// MergeSeal receipt predicate v1.
+// Predicate type: https://mergeseal.dev/receipt/v1
+// Short name: mergeseal_receipt
+// Specification: docs/intoto-predicate-v1.md
+//
+// JSON names match the predicate. Protobuf field names are snake_case.
+// `timestamp` is RFC 3339, millisecond precision, timezone Z.
+// It is the compact seal's issuance time, not a build or scan time.
+//
+// Copyright 2026 MergeSeal
+// MergeSeal <team@mergeseal.dev>
+
+syntax = "proto3";
+
+package mergeseal.intoto.receipt.v1;
+
+// Predicate body for https://mergeseal.dev/receipt/v1.
+// The Statement layer is not defined here. See the in-toto Statement v1.
+message MergesealReceipt {
+  // Runner tier recorded on the seal. Integer 0 through 7.
+  uint32 tier = 1 [json_name = "tier"];
+
+  // Tests the runner recorded. Integer 0 through 2^53-1.
+  uint64 test_count = 2 [json_name = "testCount"];
+
+  // True when the secret-pattern scan recorded a clean bit.
+  bool secrets_clean = 3 [json_name = "secretsClean"];
+
+  // True when a human co-signature covered the record.
+  bool human_cosigned = 4 [json_name = "humanCosigned"];
+
+  // Issuer identifier associated with the key.
+  string issuer_id = 5 [json_name = "issuerId"];
+
+  // Key identifier. Unauthenticated hint when copied into a DSSE keyid.
+  string key_id = 6 [json_name = "keyId"];
+
+  // Issuance time of the compact seal.
+  // Canonical form: YYYY-MM-DDTHH:mm:ss.sssZ
+  string timestamp = 7 [json_name = "timestamp"];
+
+  // Canonical byte length of the compact certificate. Integer 1 through 192.
+  uint32 compact_bytes = 8 [json_name = "compactBytes"];
+
+  // Compact ac1. token. Consumers re-verify this token. The predicate does not.
+  string token = 9 [json_name = "token"];
+}

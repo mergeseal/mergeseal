@@ -1,13 +1,27 @@
 /**
  * Portable certificates: git trailer, host shims, header guard, and receipt.
  * v1, v1.1, the coding gate, and the native registry are unchanged.
+ *
+ * Copyright 2026 MergeSeal
+ * MergeSeal <team@mergeseal.dev>
  */
 
-export type { InTotoStatement, VerifiedReceipt } from "../intoto.js";
+export type {
+	DsseEnvelope,
+	DsseSignature,
+	DsseSigner,
+	DsseVerifier,
+	InTotoStatement,
+	VerifiedReceipt,
+} from "../intoto.js";
 export {
+	DSSE_PAYLOAD_TYPE,
+	dssePreAuthEncoding,
 	IN_TOTO_STATEMENT_TYPE,
 	MERGESEAL_PREDICATE_TYPE,
+	signDsseEnvelope,
 	toInTotoStatement,
+	verifyDsseEnvelope,
 } from "../intoto.js";
 export { readCompact } from "./compact.js";
 export type { AgentHost } from "./domain.js";

@@ -50,4 +50,6 @@ Macaroons are the same kind of comparison: they carry what is allowed. MergeSeal
 
 ## Ecosystem
 
-MergeSeal is the small offline receipt: one compact seal, at most 192 bytes, checked on the machine that already has the commit. in-toto and Sigstore are the larger archive. `mergeseal export --format in-toto` verifies that seal first, then prints an [in-toto Statement v1](https://in-toto.io/Statement/v1) whose predicate type is `https://mergeseal.dev/receipt/v1`. The statement carries the tier, test count, secrets check, human co-sign, issuer and key id, timestamp, compact byte length, and the compact token. It does not call Fulcio or Rekor, and it does not wrap the statement in DSSE.
+MergeSeal is the small offline receipt: one compact seal, at most 192 bytes, checked on the machine that already has the commit. in-toto and Sigstore are the larger archive. `mergeseal export --format in-toto` verifies that seal first, then prints an [in-toto Statement v1](https://in-toto.io/Statement/v1) whose predicate type is `https://mergeseal.dev/receipt/v1`. The statement carries the tier, test count, secrets check, human co-sign, issuer and key id, the seal's issuance time as RFC 3339, compact byte length, and the compact token. It does not call Fulcio or Rekor, and it does not wrap the statement in DSSE. `signDsseEnvelope` is an opt-in wrapper around that statement. The predicate spec is [intoto-predicate-v1.md](intoto-predicate-v1.md).
+
+Copyright 2026 MergeSeal. MergeSeal <team@mergeseal.dev>
