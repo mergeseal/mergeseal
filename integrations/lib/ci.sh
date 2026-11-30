@@ -113,19 +113,51 @@ mergeseal_u64() {
 	fi
 }
 
+# External checkouts do not contain dist/cli.js. Walk a fixed list and stop
+# at the first CLI that is actually present.
 mergeseal_cli() {
-	local cli=""
 	if [ -n "${MERGESEAL_NODE_CLI:-}" ]; then
-		cli="$MERGESEAL_NODE_CLI"
+		node "$MERGESEAL_NODE_CLI" "$@"
 	elif [ -f dist/cli.js ]; then
-		cli="dist/cli.js"
+		node dist/cli.js "$@"
+	elif [ -n "${GITHUB_ACTION_PATH:-}" ] && [ -f "$GITHUB_ACTION_PATH/dist/cli.js" ]; then
+		node "$GITHUB_ACTION_PATH/dist/cli.js" "$@"
+	elif [ -n "${GITHUB_ACTION_PATH:-}" ] && [ -f "$GITHUB_ACTION_PATH/../../../dist/cli.js" ]; then
+		node "$GITHUB_ACTION_PATH/../../../dist/cli.js" "$@"
 	elif [ -f /opt/mergeseal/dist/cli.js ]; then
-		cli="/opt/mergeseal/dist/cli.js"
+		node /opt/mergeseal/dist/cli.js "$@"
+	elif command -v mergeseal >/dev/null 2>&1; then
+		mergeseal "$@"
 	else
-		echo "mergeseal: missing dist/cli.js" >&2
-		return 2
+		npx --yes mergeseal@0.3.0 "$@"
 	fi
-	node "$cli" "$@"
+}
+
+# Label helpers ship in the action checkout. A consumer workspace often has
+# neither dist/cli.js nor dist/coding/hold.js.
+mergeseal_hold_module() {
+	if [ -f dist/coding/hold.js ]; then
+		printf '%s\n' "$PWD/dist/coding/hold.js"
+		return 0
+	fi
+	if [ -n "${GITHUB_ACTION_PATH:-}" ] && [ -f "$GITHUB_ACTION_PATH/../../../dist/coding/hold.js" ]; then
+		printf '%s\n' "$GITHUB_ACTION_PATH/../../../dist/coding/hold.js"
+		return 0
+	fi
+	if [ -f /opt/mergeseal/dist/coding/hold.js ]; then
+		printf '%s\n' "/opt/mergeseal/dist/coding/hold.js"
+		return 0
+	fi
+	if [ -n "${GITHUB_ACTION_PATH:-}" ] && [ -f "$GITHUB_ACTION_PATH/../../../integrations/lib/hold.mjs" ]; then
+		printf '%s\n' "$GITHUB_ACTION_PATH/../../../integrations/lib/hold.mjs"
+		return 0
+	fi
+	if [ -f integrations/lib/hold.mjs ]; then
+		printf '%s\n' "$PWD/integrations/lib/hold.mjs"
+		return 0
+	fi
+	echo "mergeseal: missing hold helper" >&2
+	return 2
 }
 
 mergeseal_field() {

@@ -59,7 +59,7 @@ npm test
 npm pack --dry-run
 ```
 
-`npm publish --access public` from this directory publishes `mergeseal-opencode`. This repository does not publish it.
+`mergeseal-opencode@0.1.0` is published on npm. `npm publish --access public` from this directory publishes a new version.
 
 https://mergeseal.dev
 

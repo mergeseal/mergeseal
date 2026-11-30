@@ -1,6 +1,6 @@
 [package]
 name = "mergeseal-wasm"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 license = "Apache-2.0"
 authors = ["MergeSeal Contributors"]
@@ -16,7 +16,7 @@ rust-version = "1.83"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-mergeseal = { path = "../mergeseal", version = "0.2.0" }
+mergeseal = { path = "../mergeseal", version = "0.3.0" }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { version = "=0.2.17", features = ["custom"] }

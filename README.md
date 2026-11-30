@@ -113,7 +113,7 @@ Exit 0 is verified, exit 1 is a policy or verify failure, and exit 2 is a usage 
 
 ### GitHub Action
 
-The Marketplace action is the root `action.yml`. Its name is MergeSeal, the author is MergeSeal, and the branding is a green shield. It runs on the runner. It does not upload source, prompts, diffs, or claim values. Build `dist/cli.js` first. The full input list is in [docs/github-action.md](docs/github-action.md).
+The Marketplace action is the root `action.yml`. Its name is MergeSeal, the author is MergeSeal, and the branding is a green shield. It runs on the runner. It does not upload source, prompts, diffs, or claim values. An external repository uses `mergeseal/mergeseal@v0.3.0` after checkout and Node.js 22. It does not need a local `dist/cli.js`. The full input list is in [docs/github-action.md](docs/github-action.md).
 
 `command` is `gate`, `verify`, or `seal`. `enforce: "true"` fails the job when the check fails. `enforce: "false"` prints the failure and exits 0. `warn-only: "true"` is that same non-enforcing path, and it cannot be combined with `enforce: "true"`.
 
@@ -132,15 +132,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: npm ci
-      - run: npm run build
-      - uses: ./
+      - uses: mergeseal/mergeseal@v0.3.0
         with:
           command: gate
           enforce: "true"
 ```
 
-Set `hold: "true"` to label and draft an uncertified pull request until a receipt is attached. That path also runs `.github/actions/coding-gate` and needs `pull-requests: write`. Keyless signing adds `id-token: write` and `keyless: "true"`. The released composite action remains `mergeseal/mergeseal/.github/actions/coding-gate@v0.2.0`.
+Set `hold: "true"` to label and draft an uncertified pull request until a receipt is attached. `label: "true"` applies the status label and does not draft. That path runs `mergeseal/mergeseal/.github/actions/coding-gate@v0.3.0` and needs `pull-requests: write`. It uses the same CLI resolution as the root action and does not need a local `dist/cli.js`. Keyless signing adds `id-token: write` and `keyless: "true"`.
 
 ```yaml
 permissions:
@@ -154,16 +152,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: npm ci
-      - run: npm run build
-      - uses: ./
+      - uses: mergeseal/mergeseal@v0.3.0
         with:
           command: gate
           enforce: "true"
           keyless: "true"
 ```
 
-Publishing this action to the GitHub Marketplace is a separate maintainer step. This repository does not publish it.
+Checkout and Node.js 22 are the prerequisites. The action does not need a local `dist/cli.js`.
 
 ### Bitbucket Pipelines
 
@@ -193,7 +189,7 @@ The step runs `integrations/bitbucket/pipe.sh` in the checkout. It does not pull
 }
 ```
 
-OpenCode 2 loads that package. OpenCode 1 uses a local `.opencode/plugins/mergeseal.ts` that imports `mergeseal-opencode/v1`. Do not put that subpath in `plugins`. The plugin points Git at a `commit-msg` hook with `GIT_CONFIG_COUNT` and `core.hooksPath`. It does not edit the shell command. The hook needs `MERGESEAL_KEY`. `OPENCODE_MERGESEAL=0` skips the seal. Keyless signing in CI stays on the GitHub Action. Details are in [integrations/opencode-plugin/README.md](integrations/opencode-plugin/README.md). This repository does not publish the package.
+OpenCode 2 loads that package. OpenCode 1 uses a local `.opencode/plugins/mergeseal.ts` that imports `mergeseal-opencode/v1`. Do not put that subpath in `plugins`. The plugin points Git at a `commit-msg` hook with `GIT_CONFIG_COUNT` and `core.hooksPath`. It does not edit the shell command. The hook needs `MERGESEAL_KEY`. `OPENCODE_MERGESEAL=0` skips the seal. Keyless signing in CI stays on the GitHub Action. `mergeseal-opencode@0.1.0` is published on npm. Details are in [integrations/opencode-plugin/README.md](integrations/opencode-plugin/README.md).
 
 ### Cursor, Claude Code, Codex, and Windsurf
 

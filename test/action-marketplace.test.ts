@@ -195,13 +195,17 @@ describe("GitHub Marketplace action", () => {
 		assert.match(asString(hold.if, "if"), /inputs\.hold == 'true'/);
 		assert.match(asString(hold.if, "if"), /inputs\.label == 'true'/);
 		assert.match(asString(hold.if, "if"), /inputs\.command == 'gate'/);
-		assert.equal(asString(hold.uses, "uses"), "./.github/actions/coding-gate");
+		assert.equal(
+			asString(hold.uses, "uses"),
+			"mergeseal/mergeseal/.github/actions/coding-gate@v0.3.0",
+		);
 		const withInputs = asMap(hold.with, "with");
 		assert.match(
 			asString(withInputs["warn-only"], "warn-only"),
 			/inputs\.enforce/,
 		);
 		const text = readFileSync(join(root, "action.yml"), "utf8");
+		assert.equal(text.includes("./.github/actions/coding-gate"), false);
 		assert.equal(text.includes("upload-artifact"), false);
 		assert.equal(run.includes("inputs."), false);
 	});
@@ -220,6 +224,10 @@ describe("GitHub Marketplace action", () => {
 		assert.match(guide, /author is MergeSeal/);
 		assert.match(guide, /shield/);
 		assert.match(readme, /integrations\/bitbucket\/pipe\.sh/);
+		assert.match(readme, /uses: mergeseal\/mergeseal@v0\.3\.0/);
+		assert.match(guide, /uses: mergeseal\/mergeseal@v0\.3\.0/);
+		assert.match(readme, /node-version: "22"/);
+		assert.match(guide, /actions\/checkout@v4/);
 	});
 });
 
@@ -261,6 +269,7 @@ describe("GitHub Action entrypoint", () => {
 		);
 		assert.equal(ran.status, 0, ran.stderr);
 		const argv = readFileSync(join(dir, "argv"), "utf8").split("\0");
+		assert.equal(argv[0], "dist/cli.js");
 		assert.deepEqual(
 			argv.slice(1).filter((part) => part.length > 0),
 			["gate", `--rev=${injected}`, "--json", "--base=$(touch injected-base)"],
@@ -417,6 +426,170 @@ describe("GitHub Action entrypoint", () => {
 		assert.equal(readResult(join(dir, "result.json")).ok, false);
 	});
 
+	it("prefers MERGESEAL_NODE_CLI over a checkout dist/cli.js", () => {
+		const dir = workspace();
+		writeNode(dir);
+		const custom = join(dir, "custom-cli.js");
+		writeFileSync(custom, "");
+		const ran = runScript(
+			githubScript,
+			{
+				...files(dir),
+				...nodeEnv(dir),
+				GITHUB_WORKSPACE: dir,
+				MERGESEAL_NODE_CLI: custom,
+				MERGESEAL_COMMAND: "gate",
+				MERGESEAL_ENFORCE: "true",
+				MERGESEAL_WARN_ONLY: "false",
+				MERGESEAL_OIDC: "false",
+				MERGESEAL_REV: "HEAD",
+			},
+			dir,
+		);
+		assert.equal(ran.status, 0, ran.stderr);
+		const argv = readFileSync(join(dir, "argv"), "utf8").split("\0");
+		assert.equal(argv[0], custom);
+	});
+
+	it("uses ./dist/cli.js before the action checkout", () => {
+		const dir = workspace();
+		writeNode(dir);
+		const action = join(dir, "action");
+		mkdirSync(join(action, "dist"), { recursive: true });
+		writeFileSync(join(action, "dist/cli.js"), "");
+		const ran = runScript(
+			githubScript,
+			{
+				...files(dir),
+				...nodeEnv(dir),
+				GITHUB_WORKSPACE: dir,
+				GITHUB_ACTION_PATH: action,
+				MERGESEAL_COMMAND: "gate",
+				MERGESEAL_ENFORCE: "true",
+				MERGESEAL_WARN_ONLY: "false",
+				MERGESEAL_OIDC: "false",
+				MERGESEAL_REV: "HEAD",
+			},
+			dir,
+		);
+		assert.equal(ran.status, 0, ran.stderr);
+		const argv = readFileSync(join(dir, "argv"), "utf8").split("\0");
+		assert.equal(argv[0], "dist/cli.js");
+	});
+
+	it("uses the action checkout when ./dist/cli.js is absent", () => {
+		const dir = mkdtempSync(join(tmpdir(), "mergeseal-action-path-"));
+		writeNode(dir);
+		const action = join(dir, "action");
+		mkdirSync(join(action, "dist"), { recursive: true });
+		writeFileSync(join(action, "dist/cli.js"), "");
+		const ran = runScript(
+			githubScript,
+			{
+				...files(dir),
+				...nodeEnv(dir),
+				GITHUB_WORKSPACE: dir,
+				GITHUB_ACTION_PATH: action,
+				MERGESEAL_COMMAND: "gate",
+				MERGESEAL_ENFORCE: "true",
+				MERGESEAL_WARN_ONLY: "false",
+				MERGESEAL_OIDC: "false",
+				MERGESEAL_REV: "HEAD",
+			},
+			dir,
+		);
+		assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
+		const argv = readFileSync(join(dir, "argv"), "utf8").split("\0");
+		assert.equal(argv[0], join(action, "dist/cli.js"));
+		assert.equal(existsSync(join(dir, "dist/cli.js")), false);
+	});
+
+	it("uses a mergeseal binary on PATH when no dist/cli.js exists", () => {
+		const dir = mkdtempSync(join(tmpdir(), "mergeseal-path-bin-"));
+		writeNode(dir);
+		const log = join(dir, "mergeseal-argv");
+		writeRecorder(join(dir, "bin/mergeseal"), log);
+		const ran = runScript(
+			githubScript,
+			{
+				...files(dir),
+				...nodeEnv(dir),
+				GITHUB_WORKSPACE: dir,
+				MERGESEAL_COMMAND: "gate",
+				MERGESEAL_ENFORCE: "true",
+				MERGESEAL_WARN_ONLY: "false",
+				MERGESEAL_OIDC: "false",
+				MERGESEAL_REV: "HEAD",
+			},
+			dir,
+		);
+		assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
+		const argv = readFileSync(log, "utf8")
+			.split("\0")
+			.filter((part) => part.length > 0);
+		assert.deepEqual(argv, ["gate", "--rev=HEAD", "--json"]);
+		assert.equal(existsSync(join(dir, "argv")), false);
+		assert.equal(existsSync(join(dir, "dist/cli.js")), false);
+	});
+
+	it("falls back to npx mergeseal@0.3.0 when no CLI is installed", () => {
+		const dir = mkdtempSync(join(tmpdir(), "mergeseal-npx-"));
+		writeNode(dir);
+		const log = join(dir, "npx-argv");
+		writeRecorder(join(dir, "bin/npx"), log);
+		const ran = runScript(
+			githubScript,
+			{
+				...files(dir),
+				...nodeEnv(
+					dir,
+					"0",
+					'{"ok":true,"summary":"clean","badge":"pass"}',
+					true,
+				),
+				GITHUB_WORKSPACE: dir,
+				MERGESEAL_COMMAND: "gate",
+				MERGESEAL_ENFORCE: "true",
+				MERGESEAL_WARN_ONLY: "false",
+				MERGESEAL_OIDC: "false",
+				MERGESEAL_REV: "HEAD",
+			},
+			dir,
+		);
+		assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
+		const argv = readFileSync(log, "utf8")
+			.split("\0")
+			.filter((part) => part.length > 0);
+		assert.deepEqual(argv, [
+			"--yes",
+			"mergeseal@0.3.0",
+			"gate",
+			"--rev=HEAD",
+			"--json",
+		]);
+		assert.equal(existsSync(join(dir, "dist/cli.js")), false);
+	});
+
+	it("lists the CLI search order in ci.sh", () => {
+		const text = readFileSync(join(root, "integrations/lib/ci.sh"), "utf8");
+		const markers = [
+			"MERGESEAL_NODE_CLI:-",
+			"[ -f dist/cli.js ]",
+			"$GITHUB_ACTION_PATH/dist/cli.js",
+			"$GITHUB_ACTION_PATH/../../../dist/cli.js",
+			"/opt/mergeseal/dist/cli.js",
+			"command -v mergeseal",
+			"npx --yes mergeseal@0.3.0",
+		];
+		let at = -1;
+		for (const marker of markers) {
+			const next = text.indexOf(marker, at + 1);
+			assert.ok(next > at, marker);
+			at = next;
+		}
+		assert.equal(text.includes("missing dist/cli.js"), false);
+	});
+
 	it("requires a bundle for keyless verify", () => {
 		const ran = runScript(githubScript, {
 			GITHUB_WORKSPACE: root,
@@ -452,14 +625,32 @@ function nodeEnv(
 	dir: string,
 	exitCode = "0",
 	json = '{"ok":true,"summary":"clean","badge":"pass"}',
+	isolated = false,
 ): Record<string, string> {
+	const bin = join(dir, "bin");
 	return {
-		PATH: `${join(dir, "bin")}:${process.env.PATH ?? ""}`,
+		PATH: isolated
+			? `${bin}:/usr/bin:/bin`
+			: `${bin}:${process.env.PATH ?? ""}`,
 		REAL_NODE: process.execPath,
 		MOCK_ARGV: join(dir, "argv"),
 		MOCK_JSON: json,
 		MOCK_EXIT: exitCode,
 	};
+}
+
+function writeRecorder(path: string, log: string): void {
+	writeFileSync(
+		path,
+		[
+			"#!/bin/sh",
+			`printf '%s\\0' "$@" > '${log}'`,
+			"printf '%s\\n' \"$MOCK_JSON\"",
+			'exit "$MOCK_EXIT"',
+			"",
+		].join("\n"),
+		{ mode: 0o755 },
+	);
 }
 
 function writeNode(dir: string): void {

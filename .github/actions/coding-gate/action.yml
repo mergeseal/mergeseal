@@ -61,8 +61,20 @@ runs:
         GATE_HOLD: ${{ inputs.hold }}
         GATE_LABEL: ${{ inputs.label }}
         GATE_KEYLESS: ${{ inputs.keyless }}
+        GATE_PR_NUMBER: ${{ github.event.pull_request.number }}
+        GATE_REPOSITORY: ${{ github.repository }}
       run: |
         set -euo pipefail
+        if [ -n "${GITHUB_ACTION_PATH:-}" ] && [ -f "$GITHUB_ACTION_PATH/../../../integrations/lib/ci.sh" ]; then
+          # shellcheck source=../../../integrations/lib/ci.sh
+          source "$GITHUB_ACTION_PATH/../../../integrations/lib/ci.sh"
+        elif [ -f integrations/lib/ci.sh ]; then
+          # shellcheck source=../../../integrations/lib/ci.sh
+          source integrations/lib/ci.sh
+        else
+          echo "mergeseal: missing CI library" >&2
+          exit 2
+        fi
         args=(gate --rev "$GATE_REV" --json)
         if [ "$GATE_WARN_ONLY" = "true" ]; then
           args+=(--warn-only)
@@ -77,7 +89,7 @@ runs:
           args+=(--issuer-jwks "$GATE_JWKS")
         fi
         set +e
-        node dist/cli.js "${args[@]}" > "$RUNNER_TEMP/agent-cert-gate.json"
+        mergeseal_cli "${args[@]}" > "$RUNNER_TEMP/agent-cert-gate.json"
         code=$?
         GATE_FILE="$RUNNER_TEMP/agent-cert-gate.json"
         export GATE_FILE
@@ -93,14 +105,16 @@ runs:
           fi
         fi
         if [ "$GATE_HOLD" = "true" ] || [ "$apply_labels" = "true" ]; then
-          node dist/cli.js hold --result "$GATE_FILE" --json > "$RUNNER_TEMP/agent-cert-hold.json"
-          number="${{ github.event.pull_request.number }}"
+          MERGESEAL_HOLD_JS="$(mergeseal_hold_module)" || exit $?
+          export MERGESEAL_HOLD_JS
+          mergeseal_cli hold --result "$GATE_FILE" --json > "$RUNNER_TEMP/agent-cert-hold.json"
+          number="${GATE_PR_NUMBER:-}"
           if [ -n "${number}" ]; then
             HOLD_FILE="$RUNNER_TEMP/agent-cert-hold.json"
             export HOLD_FILE
-            repo="${{ github.repository }}"
+            repo="${GATE_REPOSITORY:-}"
             if [ "$GATE_HOLD" = "true" ]; then
-              action=$(node --input-type=module -e 'import { readFileSync } from "node:fs"; import { holdDecision } from "./dist/coding/hold.js"; let text = ""; try { text = readFileSync(process.env.HOLD_FILE, "utf8"); } catch { process.stdout.write("unchanged"); process.exit(0); } process.stdout.write(holdDecision(text));')
+              action=$(node --input-type=module -e 'import { readFileSync } from "node:fs"; import { pathToFileURL } from "node:url"; const { holdDecision } = await import(pathToFileURL(process.env.MERGESEAL_HOLD_JS).href); let text = ""; try { text = readFileSync(process.env.HOLD_FILE, "utf8"); } catch { process.stdout.write("unchanged"); process.exit(0); } process.stdout.write(holdDecision(text));')
               label=$(node --input-type=module -e 'import { readFileSync } from "node:fs"; let plan; try { plan = JSON.parse(readFileSync(process.env.HOLD_FILE, "utf8")); } catch { process.exit(0); } if (plan && typeof plan.label === "string") process.stdout.write(plan.label);')
               drafted="agent-cert:drafted"
               if [ "$action" = "hold" ]; then
@@ -161,7 +175,7 @@ runs:
                 echo "mergeseal: could not read pull request labels; leaving status labels unchanged" >&2
               else
                 export LABEL_NAMES="$names"
-                edits=$(node --input-type=module -e 'import { readFileSync } from "node:fs"; import { formatLabelEdits } from "./dist/coding/hold.js"; let text = ""; try { text = readFileSync(process.env.HOLD_FILE, "utf8"); } catch { process.exit(0); } process.stdout.write(formatLabelEdits(text, process.env.LABEL_NAMES ?? ""));')
+                edits=$(node --input-type=module -e 'import { readFileSync } from "node:fs"; import { pathToFileURL } from "node:url"; const { formatLabelEdits } = await import(pathToFileURL(process.env.MERGESEAL_HOLD_JS).href); let text = ""; try { text = readFileSync(process.env.HOLD_FILE, "utf8"); } catch { process.exit(0); } process.stdout.write(formatLabelEdits(text, process.env.LABEL_NAMES ?? ""));')
                 rest="$edits"
                 while [ -n "$rest" ]; do
                   line="${rest%%$'\n'*}"
@@ -172,7 +186,7 @@ runs:
                   op="${line%%$'\t'*}"
                   tail="${line#*$'\t'}"
                   if [ "$op" = "remove" ]; then
-                    encoded=$(node --input-type=module -e 'import { encodeLabelName } from "./dist/coding/hold.js"; process.stdout.write(encodeLabelName(process.argv[1] ?? ""));' "$tail")
+                    encoded=$(node --input-type=module -e 'import { pathToFileURL } from "node:url"; const { encodeLabelName } = await import(pathToFileURL(process.env.MERGESEAL_HOLD_JS).href); process.stdout.write(encodeLabelName(process.argv[1] ?? ""));' "$tail")
                     response=$(gh api --method DELETE -i "repos/${repo}/issues/${number}/labels/${encoded}")
                     remove_status=$?
                     http_line="${response%%$'\n'*}"
@@ -190,10 +204,10 @@ runs:
                     tail="${tail#*$'\t'}"
                     color="${tail%%$'\t'*}"
                     description="${tail#*$'\t'}"
-                    encoded=$(node --input-type=module -e 'import { encodeLabelName } from "./dist/coding/hold.js"; process.stdout.write(encodeLabelName(process.argv[1] ?? ""));' "$name")
-                    create_body=$(node --input-type=module -e 'import { labelCreateBody } from "./dist/coding/hold.js"; process.stdout.write(labelCreateBody(process.argv[1] ?? "", process.argv[2] ?? "", process.argv[3] ?? ""));' "$name" "$color" "$description")
-                    update_body=$(node --input-type=module -e 'import { labelUpdateBody } from "./dist/coding/hold.js"; process.stdout.write(labelUpdateBody(process.argv[1] ?? "", process.argv[2] ?? ""));' "$color" "$description")
-                    attach_body=$(node --input-type=module -e 'import { labelAttachBody } from "./dist/coding/hold.js"; process.stdout.write(labelAttachBody(process.argv[1] ?? ""));' "$name")
+                    encoded=$(node --input-type=module -e 'import { pathToFileURL } from "node:url"; const { encodeLabelName } = await import(pathToFileURL(process.env.MERGESEAL_HOLD_JS).href); process.stdout.write(encodeLabelName(process.argv[1] ?? ""));' "$name")
+                    create_body=$(node --input-type=module -e 'import { pathToFileURL } from "node:url"; const { labelCreateBody } = await import(pathToFileURL(process.env.MERGESEAL_HOLD_JS).href); process.stdout.write(labelCreateBody(process.argv[1] ?? "", process.argv[2] ?? "", process.argv[3] ?? ""));' "$name" "$color" "$description")
+                    update_body=$(node --input-type=module -e 'import { pathToFileURL } from "node:url"; const { labelUpdateBody } = await import(pathToFileURL(process.env.MERGESEAL_HOLD_JS).href); process.stdout.write(labelUpdateBody(process.argv[1] ?? "", process.argv[2] ?? ""));' "$color" "$description")
+                    attach_body=$(node --input-type=module -e 'import { pathToFileURL } from "node:url"; const { labelAttachBody } = await import(pathToFileURL(process.env.MERGESEAL_HOLD_JS).href); process.stdout.write(labelAttachBody(process.argv[1] ?? ""));' "$name")
                     create_response=$(gh api --method POST -i "repos/${repo}/labels" --input - <<<"$create_body")
                     create_status=$?
                     create_line="${create_response%%$'\n'*}"
@@ -233,7 +247,7 @@ runs:
           if [ "$code" -ne 0 ] || [ "$gate_ok" != "true" ]; then
             echo "mergeseal: keyless signing skipped because the offline gate did not pass" >&2
           else
-            node dist/cli.js keyless seal --payload-file "$GATE_FILE" --out "$RUNNER_TEMP/mergeseal-keyless.json" --json > "$RUNNER_TEMP/mergeseal-keyless-result.json"
+            mergeseal_cli keyless seal --payload-file "$GATE_FILE" --out "$RUNNER_TEMP/mergeseal-keyless.json" --json > "$RUNNER_TEMP/mergeseal-keyless-result.json"
             seal_code=$?
             if [ "$seal_code" -ne 0 ]; then
               exit "$seal_code"

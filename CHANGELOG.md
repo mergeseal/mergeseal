@@ -2,14 +2,12 @@
 
 Copyright 2026 MergeSeal. MergeSeal <team@mergeseal.dev>
 
-## Unreleased
+## 0.3.0 - 2026-11-30
 
-### v0.3.0
-
-- The root GitHub Action is the Marketplace entry. `action.yml` names author MergeSeal, sets the green shield branding, and publishes typed inputs and outputs. `enforce` fails the job. `keyless` (and `oidc`) uses the same Fulcio signing path as the coding-gate action, and only after the offline gate passes. `.github/actions/coding-gate` still applies hold and status labels.
-- `integrations/bitbucket/` is a Bitbucket Pipelines pipe. `MODE` is `verify` or `seal`. `ENFORCE` fails the step. `OIDC` binds the step token into a portable seal and does not call Fulcio. The sample pipeline runs the entrypoint in the checkout. This repository does not publish the image.
-- `integrations/opencode-plugin/` is the `mergeseal-opencode` package. OpenCode 2 loads a plain `{ id, setup }` export from `plugins`. OpenCode 1 imports `mergeseal-opencode/v1` from a local `.opencode/plugins` file. That subpath is not a plugin id. The commit-msg hook adds `Agent-Certificate-Portable:` through `GIT_CONFIG_COUNT` and `core.hooksPath` when `MERGESEAL_KEY` is set. The shell command is not rewritten. Keyless CI signing stays on the GitHub Action. This repository does not publish the package.
-
+- GitHub Marketplace Action. `uses: mergeseal/mergeseal@v0.3.0` works out of the box on a Node.js 22 runner after checkout. It does not need a local `dist/cli.js`. The CLI resolves from `MERGESEAL_NODE_CLI`, `./dist/cli.js`, `$GITHUB_ACTION_PATH/dist/cli.js`, `/opt/mergeseal/dist/cli.js`, a `mergeseal` binary on `PATH`, or `npx --yes mergeseal@0.3.0`. `action.yml` names author MergeSeal, sets the green shield branding, and publishes typed inputs and outputs. `enforce` fails the job. `keyless` (and `oidc`) uses the same Fulcio signing path as the coding-gate action, and only after the offline gate passes. Hold and label steps use `mergeseal/mergeseal/.github/actions/coding-gate@v0.3.0` and the same CLI resolution, including `$GITHUB_ACTION_PATH/../../../dist/cli.js` and `npx --yes mergeseal@0.3.0`. They do not need a local `dist/cli.js`.
+- Bitbucket Pipelines integration. `integrations/bitbucket/` is a pipe. `MODE` is `verify` or `seal`. `ENFORCE` fails the step. `OIDC` binds the step token into a portable seal and does not call Fulcio. The sample pipeline runs the entrypoint in the checkout.
+- AAIF Phase 1 neutral specification, RFC, governance, and conformance test suite in `spec/v0.2/`.
+- Standalone `mergeseal-opencode@0.1.0` OpenCode plugin package. OpenCode 2 loads a plain `{ id, setup }` export from `plugins`. OpenCode 1 imports `mergeseal-opencode/v1` from a local `.opencode/plugins` file. That subpath is not a plugin id. The commit-msg hook adds `Agent-Certificate-Portable:` through `GIT_CONFIG_COUNT` and `core.hooksPath` when `MERGESEAL_KEY` is set. The shell command is not rewritten. Keyless CI signing stays on the GitHub Action.
 - The in-toto receipt predicate writes the seal's issuance time as RFC 3339 (`YYYY-MM-DDTHH:mm:ss.sssZ`). `signDsseEnvelope` is an opt-in DSSE wrapper. The export command still prints the bare statement. The compact trailer bytes are unchanged.
 - The coding-gate action can set one pull request label from the offline checks: `sealed: tests ran, no test files modified`, `unsealed / tests touched`, or `unsealed`. Create, attach, and delete send the full name, so a comma in the sealed label stays part of that name.
 - `npx mergeseal init` writes the Cursor rule and skill. No account, no API key, no network call.

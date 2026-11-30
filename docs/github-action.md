@@ -2,9 +2,7 @@
 
 The Marketplace action is the root [`action.yml`](../action.yml). The author is MergeSeal. Branding is the shield icon and the color green. The action runs on the GitHub-hosted runner. It does not upload source, prompts, diffs, or claim values.
 
-Publishing the listing is a maintainer step. This repository does not publish the action.
-
-Build `dist/cli.js` before the step. The action reads that file from the checkout.
+External repositories use `mergeseal/mergeseal@v0.3.0`. Checkout the repository and select Node.js 22. The action does not need a local `dist/cli.js`. It uses `MERGESEAL_NODE_CLI`, `./dist/cli.js`, `$GITHUB_ACTION_PATH/dist/cli.js`, `$GITHUB_ACTION_PATH/../../../dist/cli.js` from the coding-gate action, `/opt/mergeseal/dist/cli.js`, a `mergeseal` binary on `PATH`, or `npx --yes mergeseal@0.3.0`.
 
 ## Enforce mode
 
@@ -36,7 +34,7 @@ The OIDC token is a bearer credential. The action does not print it. `certificat
 
 ## Hold and labels
 
-`hold: "true"` drafts an uncertified pull request and applies the hold label. `label: "true"` applies the status label and does not draft. Both require `command: gate`. The root action then runs [`.github/actions/coding-gate`](../.github/actions/coding-gate/action.yml), which performs that GitHub update. Grant `pull-requests: write` for that step.
+`hold: "true"` drafts an uncertified pull request and applies the hold label. `label: "true"` applies the status label and does not draft. Both require `command: gate`. The root action then runs [`mergeseal/mergeseal/.github/actions/coding-gate@v0.3.0`](../.github/actions/coding-gate/action.yml), which performs that GitHub update. That step uses the same CLI resolution, including `npx --yes mergeseal@0.3.0`, and does not need a local `dist/cli.js`. Grant `pull-requests: write` for that step.
 
 ## Outputs
 
@@ -71,9 +69,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: npm ci
-      - run: npm run build
-      - uses: ./
+      - uses: mergeseal/mergeseal@v0.3.0
         with:
           command: gate
           enforce: "true"
@@ -90,10 +86,8 @@ steps:
   - uses: actions/setup-node@v4
     with:
       node-version: "22"
-  - run: npm ci
-  - run: npm run build
   - id: seal
-    uses: ./
+    uses: mergeseal/mergeseal@v0.3.0
     with:
       command: gate
       enforce: "true"
@@ -101,8 +95,6 @@ steps:
       bundle-out: ${{ runner.temp }}/mergeseal-keyless.json
 ```
 
-`oidc: "true"` selects that same keyless path.
-
-On a published tag, replace `./` with `mergeseal/mergeseal` at that tag. The tag is chosen when a maintainer publishes.
+`oidc: "true"` selects that same keyless path. Checkout and Node.js 22 are the prerequisites. The action does not need a local `dist/cli.js`.
 
 Copyright 2026 MergeSeal. MergeSeal <team@mergeseal.dev>

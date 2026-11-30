@@ -15,10 +15,8 @@ export MERGESEAL_LIB_DIR="$HERE/../lib"
 if [ -n "${GITHUB_WORKSPACE:-}" ]; then
 	cd "$GITHUB_WORKSPACE"
 fi
-if [ -f dist/cli.js ]; then
-	MERGESEAL_NODE_CLI="$PWD/dist/cli.js"
-	export MERGESEAL_NODE_CLI
-fi
+# CLI lookup is mergeseal_cli. It runs after this directory change and does
+# not overwrite MERGESEAL_NODE_CLI.
 
 # `oidc` is the same switch as `keyless`. Both call `mergeseal keyless seal`.
 # The CLI requests the GitHub OIDC token. This script does not print it.
