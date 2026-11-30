@@ -69,6 +69,10 @@
 		"./portable": {
 			"types": "./dist/portable/index.d.ts",
 			"import": "./dist/portable/index.js"
+		},
+		"./keyless": {
+			"types": "./dist/keyless/index.d.ts",
+			"import": "./dist/keyless/index.js"
 		}
 	},
 	"scripts": {

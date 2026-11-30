@@ -881,6 +881,7 @@ describe("coding gate", () => {
 			"GATE_WARN_ONLY",
 			"GATE_HOLD",
 			"GATE_LABEL",
+			"GATE_KEYLESS",
 		]) {
 			assert.match(script, new RegExp(`"\\$${name}"`));
 		}
@@ -894,6 +895,10 @@ describe("coding gate", () => {
 		);
 		assert.equal(
 			action.includes(["GATE_LABEL: $", "{{ inputs.label }}"].join("")),
+			true,
+		);
+		assert.equal(
+			action.includes(["GATE_KEYLESS: $", "{{ inputs.keyless }}"].join("")),
 			true,
 		);
 		const dir = mkdtempSync(join(tmpdir(), "gate-action-"));
@@ -921,6 +926,7 @@ describe("coding gate", () => {
 				GATE_WARN_ONLY: "true; touch injected-warn",
 				GATE_HOLD: "true; touch injected-hold",
 				GATE_LABEL: "true; touch injected-label",
+				GATE_KEYLESS: "true; touch injected-keyless",
 			},
 		});
 		assert.equal(result.status, 0, result.stderr);
@@ -944,6 +950,7 @@ describe("coding gate", () => {
 			"injected-warn",
 			"injected-hold",
 			"injected-label",
+			"injected-keyless",
 		]) {
 			assert.equal(spawnSync("test", ["!", "-e", join(dir, name)]).status, 0);
 		}
@@ -987,6 +994,7 @@ describe("coding gate", () => {
 			GATE_JWKS: join(dir, "missing-jwks"),
 			GATE_HOLD: "false",
 			GATE_LABEL: "",
+			GATE_KEYLESS: "false",
 		};
 		const warned = spawnSync("bash", ["-c", script], {
 			cwd: dir,
@@ -1002,6 +1010,58 @@ describe("coding gate", () => {
 		});
 		assert.equal(enforced.status, 1, enforced.stdout);
 		assert.match(enforced.stdout, /missing certificate/);
+	});
+
+	it("does not keyless-sign a warn-only gate whose JSON is not ok", () => {
+		const action = readFileSync(
+			new URL("../.github/actions/coding-gate/action.yml", import.meta.url),
+			"utf8",
+		);
+		const script = runScripts(action)[0] ?? "";
+		const dir = mkdtempSync(join(tmpdir(), "gate-action-warn-keyless-"));
+		const bin = join(dir, "bin");
+		mkdirSync(bin);
+		writeFileSync(
+			join(bin, "node"),
+			[
+				"#!/bin/sh",
+				'if [ "$1" = "dist/cli.js" ] && [ "$2" = "keyless" ]; then',
+				'  printf keyless > "$RUNNER_TEMP/keyless-invoked"',
+				"  exit 99",
+				"fi",
+				'if [ "$1" = "dist/cli.js" ] && [ "$2" = "gate" ]; then',
+				'  printf \'%s\\n\' \'{"ok":false,"summary":"missing certificate","reason":"missing"}\'',
+				"  exit 0",
+				"fi",
+				'exec "$REAL_NODE" "$@"',
+				"",
+			].join("\n"),
+			{ mode: 0o755 },
+		);
+		const result = spawnSync("bash", ["-c", script], {
+			cwd: dir,
+			encoding: "utf8",
+			env: {
+				...process.env,
+				PATH: `${bin}:${process.env.PATH ?? ""}`,
+				REAL_NODE: process.execPath,
+				RUNNER_TEMP: dir,
+				GATE_REV: "HEAD",
+				GATE_BASE: "",
+				GATE_NOW: "",
+				GATE_JWKS: join(dir, "missing-jwks"),
+				GATE_WARN_ONLY: "true",
+				GATE_HOLD: "false",
+				GATE_LABEL: "",
+				GATE_KEYLESS: "true",
+			},
+		});
+		assert.equal(result.status, 0, result.stderr);
+		assert.match(result.stderr, /keyless signing skipped/);
+		assert.equal(
+			spawnSync("test", ["!", "-e", join(dir, "keyless-invoked")]).status,
+			0,
+		);
 	});
 
 	it("verifies the same fingerprint under a new commit sha", () => {

@@ -10,10 +10,12 @@ MergeSeal gives every agent code change a signed receipt: which checks ran, whic
 
 Signed receipts for agent code changes · <0.5 ms offline verify
 
-| Tier   | Runner             |
-| ------ | ------------------ |
-| Tier 1 | Developer machine  |
-| Tier 2 | Isolated CI runner |
+| Tier   | Runner             | Signing                                                       |
+| ------ | ------------------ | ------------------------------------------------------------- |
+| Tier 1 | Developer machine  | Static `MERGESEAL_KEY` on that machine                        |
+| Tier 2 | Isolated CI runner | Static `MERGESEAL_KEY`, or opt-in keyless GitHub Actions OIDC |
+
+Tier 1 and the default Tier 2 path sign with `MERGESEAL_KEY`. That path does not open a socket. Opt-in keyless signing is Tier 2 on GitHub Actions only: `mergeseal keyless seal` (or `mergeseal seal --keyless` / `--oidc`) requests an OIDC token, generates an ephemeral key, and gets a short-lived Sigstore Fulcio certificate. There is no static `MERGESEAL_KEY`. Verify that bundle with `--certificate-identity` or `--certificate-identity-regexp` and `--certificate-oidc-issuer` (default `https://token.actions.githubusercontent.com`). Verification checks the certificate chain, the SAN, and the signature locally. The 192-byte `Agent-Certificate-Portable:` trailer is unchanged.
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://www.apache.org/licenses/LICENSE-2.0)
 
@@ -72,7 +74,7 @@ https://github.com/mergeseal/mergeseal
 
 ## Offline-first
 
-Verification is a local signature check. It does not open a socket, and it does not send the repository anywhere.
+Verification is a local signature check. It does not open a socket, and it does not send the repository anywhere. The one signing path that opens a connection is opt-in `mergeseal keyless seal`. A static `MERGESEAL_KEY` command does not take that path.
 
 - Source, prompts, diffs, and claim values stay on the machine.
 - The coding gate stores a diff digest and one secret-scan bit, not the line.
@@ -130,6 +132,27 @@ jobs:
 ```
 
 On GitHub that action is `mergeseal/mergeseal/.github/actions/coding-gate@v0.1.0`. The step reads `dist/cli.js` from the checkout, so build first. Set `hold: "true"` to label and draft an uncertified pull request until a receipt is attached.
+
+Opt-in keyless signing sets `keyless: "true"`. The workflow needs `id-token: write`. The action still runs the offline gate first. It requests an OIDC token only after that gate passes, then writes a Fulcio-backed bundle. The default `keyless: "false"` does not request a token.
+
+```yaml
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  seal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm run build
+      - uses: ./.github/actions/coding-gate
+        with:
+          keyless: "true"
+```
 
 ### Cursor, Claude Code, Codex, and Windsurf
 

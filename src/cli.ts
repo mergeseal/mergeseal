@@ -31,6 +31,7 @@ import {
 	type SealTarget,
 } from "./init-seal.js";
 import { toInTotoStatement } from "./intoto.js";
+import { KeylessUsageError, runKeylessCli } from "./keyless/cli.js";
 import { serveMcp } from "./mcp.js";
 import { NativeUsageError, runNativeCli } from "./native/cli.js";
 import { checkCertificate } from "./native/hook.js";
@@ -127,6 +128,18 @@ const HELP = `mergeseal <command> [options]
   portable receipt --deploy ID --token TOKEN --tests-id ID --tests-exit 0
              --tests-at MS --approval-by ID --approval-at MS
   portable snippets
+  keyless seal --payload-file FILE [--out FILE] [--fulcio-url URL]
+             [--audience AUD] [--ephemeral-seed HEX]
+             GitHub Actions OIDC only. No MERGESEAL_KEY.
+             Requires ACTIONS_ID_TOKEN_REQUEST_URL and
+             ACTIONS_ID_TOKEN_REQUEST_TOKEN
+  keyless verify --bundle FILE --fulcio-root FILE --now MS
+             (--certificate-identity ID | --certificate-identity-regexp RE)
+             [--certificate-oidc-issuer URL]
+             Default issuer https://token.actions.githubusercontent.com
+             No network call
+  seal --keyless | seal --oidc
+             same as keyless seal
   export --format in-toto --token TOKEN --now MS --public-key KEY
              --name NAME --issuer-id ID --test-count N
              [--key-id KID] [--secrets-clean] [--human-cosigned]
@@ -193,6 +206,19 @@ function main(): void {
 			case "export":
 				exportStatement(parsed.positionals, parsed.flags, json);
 				return;
+			case "keyless":
+			case "seal": {
+				const pending = runKeylessCli(
+					parsed.command,
+					parsed.positionals,
+					parsed.flags,
+					json,
+				);
+				pending.catch((error: unknown) => {
+					report(error, json, parsed.command);
+				});
+				return;
+			}
 			case "native": {
 				const pending = runNativeCli(parsed.positionals, parsed.flags, json);
 				if (pending instanceof Promise) {
@@ -1056,6 +1082,8 @@ function parseArgv(argv: string[]): {
 		"cursor",
 		"codex",
 		"git-hook",
+		"keyless",
+		"oidc",
 	]);
 	for (let index = 0; index < argv.length; index += 1) {
 		const arg = argv[index] ?? "";
@@ -1230,6 +1258,7 @@ function report(error: unknown, json: boolean, command: string): void {
 		error instanceof CodingUsageError ||
 		error instanceof NativeUsageError ||
 		error instanceof PortableUsageError ||
+		error instanceof KeylessUsageError ||
 		(error instanceof CertificateError && error.code === "invalid_input")
 			? EXIT_USAGE
 			: EXIT_FAIL;

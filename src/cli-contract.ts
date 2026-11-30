@@ -29,6 +29,9 @@ export const NEXT = {
 		"npx mergeseal export --format in-toto --token TOKEN --now MS --public-key KEY --name NAME --issuer-id ID --test-count N",
 	policySign:
 		"npx mergeseal policy sign --issuer-id ID --issuer-key-id KID --issuer-key KEY --policy-id ID --allow GLOB --max-files N --max-lines N --test-command CMD --fresh-window MS --json",
+	keylessSeal: "npx mergeseal keyless seal --payload-file FILE --json",
+	keylessVerify:
+		"npx mergeseal keyless verify --bundle FILE --certificate-identity ID --fulcio-root FILE --now MS --json",
 } as const;
 
 export function nextLine(next: string): string {
@@ -99,6 +102,9 @@ function usageNext(command: string): string {
 		case "native":
 		case "registry":
 			return NEXT.nativeVerify;
+		case "keyless":
+		case "seal":
+			return NEXT.keylessSeal;
 		default:
 			return NEXT.help;
 	}
@@ -124,6 +130,9 @@ function failNext(command: string): string {
 		case "native":
 		case "registry":
 			return NEXT.nativeVerify;
+		case "keyless":
+		case "seal":
+			return NEXT.keylessVerify;
 		default:
 			return NEXT.help;
 	}

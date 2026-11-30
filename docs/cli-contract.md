@@ -75,6 +75,8 @@ Text mode writes `mergeseal: <error>` and `next: <command>` to stderr. Stdout ke
 | `portable` usage or failure                                          | `npx mergeseal portable verify TOKEN --now MS --public-key HEX --json`                                                                                                              |
 | `native` or `registry` usage or failure                              | `npx mergeseal native verify TOKEN --now MS --public-key HEX --json`                                                                                                                |
 | `native quickstart` failure                                          | `npx mergeseal native quickstart --json`                                                                                                                                            |
+| `keyless` or `seal` usage                                            | `npx mergeseal keyless seal --payload-file FILE --json`                                                                                                                             |
+| `keyless` or `seal` failure                                          | `npx mergeseal keyless verify --bundle FILE --certificate-identity ID --fulcio-root FILE --now MS --json`                                                                           |
 
 Placeholders are `TOKEN`, `FILE`, `MS`, `HEX`, `HEAD`, `ID`, `KID`, `KEY`, `GLOB`, `N`, and `CMD`.
 
@@ -129,12 +131,33 @@ stdio JSON-RPC 2.0. One JSON object per line. Methods: `initialize`, `tools/list
 
 ## Commands that follow this contract
 
-`keygen`, `init`, `issue`, `inspect`, `delegate`, `verify`, `revoke`, `policy`, `hook`, `gate`, `hold`, `registry`, `native`, `portable`, `export`, `mcp`, and `--help`. `bench` runs `mergeseal-bench` and returns that process status. `mcp` writes JSON-RPC lines, not the `--json` object.
+`keygen`, `init`, `issue`, `inspect`, `delegate`, `verify`, `revoke`, `policy`, `hook`, `gate`, `hold`, `registry`, `native`, `portable`, `export`, `keyless`, `seal`, `mcp`, and `--help`. `bench` runs `mergeseal-bench` and returns that process status. `mcp` writes JSON-RPC lines, not the `--json` object.
 
 `mergeseal-portable verify TOKEN --now MS --public-key HEX` exits 0 when the compact seal verifies, 1 when it rejects, and 2 on usage. It prints `ok` or `reject` and does not print the JSON object. Use `npx mergeseal portable verify` when you need `--json`. The public key is 32-byte hex or `did:key:z6Mk...`.
 
 `npx mergeseal gate --biscuit-facts` adds `biscuitFacts` when the gate verified a certificate. With `--json` that string is a field on the one object. A failed check omits the field, and exit 1 still carries `ok`, `error`, `exit`, and `next`. See [ucan-biscuit.md](ucan-biscuit.md).
 
 `npx mergeseal export --format in-toto` verifies the compact seal first. Exit 0 prints one in-toto Statement v1 and nothing else. The predicate type is `https://mergeseal.dev/receipt/v1`. `predicate.timestamp` is the seal's issuance time in RFC 3339 form `YYYY-MM-DDTHH:mm:ss.sssZ`. Exit 1 is a verify failure. Exit 2 is usage. `--format dsse` is usage: this command does not wrap a DSSE envelope. `signDsseEnvelope` is the opt-in wrapper. With `--json`, a failure is still the error object with `ok`, `error`, `exit`, and `next`.
+
+## keyless
+
+GitHub Actions only. The workflow needs `permissions: id-token: write`. The runner sets `ACTIONS_ID_TOKEN_REQUEST_URL` and `ACTIONS_ID_TOKEN_REQUEST_TOKEN`. This command does not read `MERGESEAL_KEY`.
+
+```sh
+npx mergeseal keyless seal --payload-file FILE --out FILE --json
+npx mergeseal seal --keyless --payload-file FILE --json
+npx mergeseal seal --oidc --payload-file FILE --json
+npx mergeseal keyless verify --bundle FILE --fulcio-root FILE --now MS \
+  --certificate-identity ID --json
+npx mergeseal keyless verify --bundle FILE --fulcio-root FILE --now MS \
+  --certificate-identity-regexp RE \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com --json
+```
+
+`keyless seal` requests an OIDC token for the audience `sigstore`, generates an ephemeral Ed25519 key, and posts a proof of possession to Sigstore Fulcio (`--fulcio-url` overrides the host; the default is `https://fulcio.sigstore.dev`). The certificate SAN is `https://github.com/` plus the token's `job_workflow_ref`. The issuer extension is the token `iss` claim. A token whose issuer is not `https://token.actions.githubusercontent.com` is refused before Fulcio is called. The private key is discarded. `--out` writes the bundle. `--json` prints one object with `ok`, `keyless`, `network: true`, `certificateIdentity`, `certificateOidcIssuer`, and `bundle`. `--ephemeral-seed` is 32 bytes of hex for a repeatable test key. Omit it on a runner.
+
+`keyless verify` does not open a socket. It checks the bundle's certificate chain against `--fulcio-root`, the leaf validity window against `--now`, the SAN against exactly one of `--certificate-identity` or `--certificate-identity-regexp` (the expression must match the whole SAN), and the issuer extension against `--certificate-oidc-issuer`. The default issuer is `https://token.actions.githubusercontent.com`. It then checks the DSSE signature with the leaf key. Exit 0 is verified. Exit 1 is `expired`, `invalid_certificate`, `identity`, `issuer`, or `bad_signature`. Exit 2 is usage.
+
+The static `MERGESEAL_KEY` commands, including `portable hook emit`, do not call this path. The `Agent-Certificate-Portable:` trailer stays the compact token, at most 192 bytes.
 
 Copyright 2026 MergeSeal. MergeSeal <team@mergeseal.dev>

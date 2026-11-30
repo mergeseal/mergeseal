@@ -1,5 +1,9 @@
 name: MergeSeal
-description: Offline MergeSeal check that a commit carries a fresh in-scope certificate.
+description: >
+  Offline MergeSeal check that a commit carries a fresh in-scope certificate.
+  Opt-in keyless signing (keyless: true) is GitHub Actions OIDC only.
+  That workflow needs permissions id-token: write. The default does not
+  request an OIDC token and does not call Fulcio.
 
 inputs:
   warn-only:
@@ -30,6 +34,17 @@ inputs:
     description: Apply one human-readable status label from the offline gate. When omitted, this is true if hold is true. True without hold updates labels and does not draft.
     required: false
     default: ""
+  keyless:
+    description: >
+      Opt-in GitHub Actions OIDC signing. true requests an OIDC token from
+      ACTIONS_ID_TOKEN_REQUEST_URL, obtains a short-lived Fulcio code-signing
+      certificate, and writes a keyless bundle only when the gate JSON
+      has ok true. Exit 0 from --warn-only does not sign a failed gate.
+      The workflow needs permissions id-token: write. There is no MERGESEAL_KEY.
+      false, the default, does not request a token and does not open that connection.
+      The 192-byte Agent-Certificate-Portable trailer is not written by this input.
+    required: false
+    default: "false"
 
 runs:
   using: composite
@@ -45,6 +60,7 @@ runs:
         GATE_WARN_ONLY: ${{ inputs.warn-only }}
         GATE_HOLD: ${{ inputs.hold }}
         GATE_LABEL: ${{ inputs.label }}
+        GATE_KEYLESS: ${{ inputs.keyless }}
       run: |
         set -euo pipefail
         args=(gate --rev "$GATE_REV" --json)
@@ -206,6 +222,23 @@ runs:
                 done
               fi
             fi
+          fi
+        fi
+        if [ "$GATE_KEYLESS" = "true" ]; then
+          if [ ! -s "$GATE_FILE" ]; then
+            echo "mergeseal: keyless signing needs the offline gate result" >&2
+            exit 2
+          fi
+          gate_ok=$(node --input-type=module -e 'import { readFileSync } from "node:fs"; let body; try { body = JSON.parse(readFileSync(process.env.GATE_FILE, "utf8")); } catch { process.stdout.write("false"); process.exit(0); } process.stdout.write(body && body.ok === true ? "true" : "false");')
+          if [ "$code" -ne 0 ] || [ "$gate_ok" != "true" ]; then
+            echo "mergeseal: keyless signing skipped because the offline gate did not pass" >&2
+          else
+            node dist/cli.js keyless seal --payload-file "$GATE_FILE" --out "$RUNNER_TEMP/mergeseal-keyless.json" --json > "$RUNNER_TEMP/mergeseal-keyless-result.json"
+            seal_code=$?
+            if [ "$seal_code" -ne 0 ]; then
+              exit "$seal_code"
+            fi
+            echo "mergeseal: wrote $RUNNER_TEMP/mergeseal-keyless.json"
           fi
         fi
         exit "$code"
