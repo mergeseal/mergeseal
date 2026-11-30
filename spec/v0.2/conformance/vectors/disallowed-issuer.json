@@ -1,0 +1,45 @@
+{
+	"id": "disallowed-issuer",
+	"title": "OIDC issuer is not GitHub Actions",
+	"input": {
+		"nowMs": 1700000001000,
+		"message": "Seal the library change\n\nSigned-off-by: MergeSeal <team@mergeseal.dev>\n",
+		"diff": "diff --git a/src/lib.ts b/src/lib.ts\nindex 1111111..2222222 100644\n--- a/src/lib.ts\n+++ b/src/lib.ts\n@@ -1 +1 @@\n-export const value = 1;\n+export const value = 2;\n",
+		"bundle": {
+			"mediaType": "application/vnd.dev.mergeseal.keyless.v1+json",
+			"dsseEnvelope": {
+				"payload": "eyJkaWZmRmluZ2VycHJpbnQiOiIxNjM4N2FmMzUxODdlMGZkMTI5OTc0N2RiZmQ3MTVmODgyZWRhYTM4YmE2MTFlNjc0ODYzNzg5NDM4ODA1ZWFmIiwicGF0aHMiOlsic3JjL2xpYi50cyJdLCJ0ZXN0RmlsZXMiOjAsInYiOjF9",
+				"payloadType": "application/vnd.dev.mergeseal.keyless.v1",
+				"signatures": [
+					{
+						"keyid": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce",
+						"sig": "uVXM5Q3aOA2ikx8FwT40HMznPIpbnMa2/BF/VERVBB80H7fxnXkaWsmBb5Fetf0Z/rSKBFt2KDnhfYb45zCZAA=="
+					}
+				]
+			},
+			"verificationMaterial": {
+				"certificateChain": [
+					"-----BEGIN CERTIFICATE-----\nMIIB6jCCAZygAwIBAgIQTRXaPN/3FzHJmb+r/7EZAzAFBgMrZXAwIDEeMBwGA1UE\nAwwVbWVyZ2VzZWFsLXRlc3QtZnVsY2lvMB4XDTIzMTExNDIyMTMyMFoXDTIzMTEx\nNDIyMjMyMFowEjEQMA4GA1UEAwwHa2V5bGVzczAqMAUGAytlcAMhABfLefsrQSDy\nsexl5BmNbgiyjoE/6wHkpACDm4XhgIDOo4H5MIH2MA4GA1UdDwEB/wQEAwIHgDAM\nBgNVHRMBAf8EAjAAMBMGA1UdJQQMMAoGCCsGAQUFBwMDMF0GA1UdEQEB/wRTMFGG\nT2h0dHBzOi8vZ2l0aHViLmNvbS9tZXJnZXNlYWwvbWVyZ2VzZWFsLy5naXRodWIv\nd29ya2Zsb3dzL2NpLnltbEByZWZzL2hlYWRzL21haW4wJAYKKwYBBAGDvzABCAQW\nDBRodHRwczovL2V2aWwuZXhhbXBsZTA8BgorBgEEAYO/MAEYBC4MLHJlcG86bWVy\nZ2VzZWFsL21lcmdlc2VhbDpyZWY6cmVmcy9oZWFkcy9tYWluMAUGAytlcANBABUr\nRRJwPOVH9PSfmEOFBUnlbzP6YBLg2ulBSO/iHUkR9WvTjQyD/5oOmkjTE64/e5vj\nSHTewQJY6obHlIBGsQI=\n-----END CERTIFICATE-----\n",
+					"-----BEGIN CERTIFICATE-----\nMIIBIDCB06ADAgECAhAZ1dgYIy9TVCHZKfk62wyBMAUGAytlcDAgMR4wHAYDVQQD\nDBVtZXJnZXNlYWwtdGVzdC1mdWxjaW8wHhcNMjAwMTAxMDAwMDAwWhcNNDAwMTAx\nMDAwMDAwWjAgMR4wHAYDVQQDDBVtZXJnZXNlYWwtdGVzdC1mdWxjaW8wKjAFBgMr\nZXADIQCgmqX0emdZgC/5VfjcLSoUpcmdI76X+GQSf/k4NFWk8KMjMCEwDgYDVR0P\nAQH/BAQDAgEGMA8GA1UdEwEB/wQFMAMBAf8wBQYDK2VwA0EALXOXKmQEoPLcEcFA\nGomhZHKrgc8esDs4YJhZP7cR5TsMKZooqpETF9lbbnuDlZXYi637mxnyvD5gPxIY\n/IKNCg==\n-----END CERTIFICATE-----\n"
+				],
+				"certificateIdentity": "https://github.com/mergeseal/mergeseal/.github/workflows/ci.yml@refs/heads/main",
+				"certificateOidcIssuer": "https://token.actions.githubusercontent.com"
+			}
+		},
+		"trust": {
+			"mode": "keyless",
+			"fulcioRootPem": "-----BEGIN CERTIFICATE-----\nMIIBIDCB06ADAgECAhAZ1dgYIy9TVCHZKfk62wyBMAUGAytlcDAgMR4wHAYDVQQD\nDBVtZXJnZXNlYWwtdGVzdC1mdWxjaW8wHhcNMjAwMTAxMDAwMDAwWhcNNDAwMTAx\nMDAwMDAwWjAgMR4wHAYDVQQDDBVtZXJnZXNlYWwtdGVzdC1mdWxjaW8wKjAFBgMr\nZXADIQCgmqX0emdZgC/5VfjcLSoUpcmdI76X+GQSf/k4NFWk8KMjMCEwDgYDVR0P\nAQH/BAQDAgEGMA8GA1UdEwEB/wQFMAMBAf8wBQYDK2VwA0EALXOXKmQEoPLcEcFA\nGomhZHKrgc8esDs4YJhZP7cR5TsMKZooqpETF9lbbnuDlZXYi637mxnyvD5gPxIY\n/IKNCg==\n-----END CERTIFICATE-----\n",
+			"certificateIdentity": "https://github.com/mergeseal/mergeseal/.github/workflows/ci.yml@refs/heads/main",
+			"certificateOidcIssuer": "https://token.actions.githubusercontent.com"
+		}
+	},
+	"expect": {
+		"accepted": false,
+		"code": "issuer",
+		"mode": "keyless"
+	},
+	"notes": {
+		"publicTestVector": true,
+		"detail": "The leaf issuer extension is https://evil.example."
+	}
+}

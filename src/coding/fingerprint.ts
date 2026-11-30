@@ -26,6 +26,19 @@ export function patchFingerprint(diff: Uint8Array): Uint8Array {
 	return sha256([latin1(`${paths.join("\n")}\n`), ...hashes]);
 }
 
+/** Paths on the `b/` side of each `diff --git` file, in file order. */
+export function changedPaths(diff: Uint8Array): string[] {
+	const text = Buffer.from(diff).toString("latin1");
+	const paths: string[] = [];
+	for (const file of splitFiles(text)) {
+		const path = pathOf(file);
+		if (path !== undefined) {
+			paths.push(path);
+		}
+	}
+	return paths;
+}
+
 function splitFiles(text: string): string[] {
 	const lines = text.split("\n");
 	const files: string[][] = [];

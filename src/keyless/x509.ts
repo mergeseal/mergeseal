@@ -289,7 +289,12 @@ export function linkedChain(
 	chain: readonly string[],
 	nowMs: number | undefined,
 ): LeafIdentity {
-	return linkChain(chain, nowMs).identity;
+	const linked = linkChain(chain, nowMs);
+	// No trust anchor is supplied here. A lone certificate must sign itself.
+	if (linked.length === 1 && !signedBy(linked.current, linked.current)) {
+		throw new KeylessVerifyError("invalid_certificate");
+	}
+	return linked.identity;
 }
 
 function linkChain(
@@ -320,9 +325,6 @@ function linkChain(
 			throw new KeylessVerifyError("invalid_certificate");
 		}
 		current = parent;
-	}
-	if (links.length === 1 && !signedBy(current, current)) {
-		throw new KeylessVerifyError("invalid_certificate");
 	}
 	const identity = readLeaf(leaf);
 	if (

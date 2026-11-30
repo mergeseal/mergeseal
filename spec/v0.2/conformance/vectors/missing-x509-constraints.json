@@ -1,0 +1,46 @@
+{
+	"id": "missing-x509-constraints",
+	"title": "Leaf signed by a certificate that is not a CA",
+	"input": {
+		"nowMs": 1700000001000,
+		"message": "Seal the library change\n",
+		"diff": "diff --git a/src/lib.ts b/src/lib.ts\nindex 1111111..2222222 100644\n--- a/src/lib.ts\n+++ b/src/lib.ts\n@@ -1 +1 @@\n-export const value = 1;\n+export const value = 2;\n",
+		"bundle": {
+			"mediaType": "application/vnd.dev.mergeseal.keyless.v1+json",
+			"dsseEnvelope": {
+				"payload": "eyJkaWZmRmluZ2VycHJpbnQiOiIxNjM4N2FmMzUxODdlMGZkMTI5OTc0N2RiZmQ3MTVmODgyZWRhYTM4YmE2MTFlNjc0ODYzNzg5NDM4ODA1ZWFmIiwicGF0aHMiOlsic3JjL2xpYi50cyJdLCJ0ZXN0RmlsZXMiOjAsInYiOjF9",
+				"payloadType": "application/vnd.dev.mergeseal.keyless.v1",
+				"signatures": [
+					{
+						"keyid": "c6822637c7d310ec57627be00ba259d253749f4aaf644470cffbe53a35f73242",
+						"sig": "lBNPOcGHJJ/N/9he6AzPzrFBUPritmGE4SXSmpIvkCZZP0IBnL/YfqkrrkrDzvsAEDYAh0TXpUooRQR4GYc9CQ=="
+					}
+				]
+			},
+			"verificationMaterial": {
+				"certificateChain": [
+					"-----BEGIN CERTIFICATE-----\nMIIB9TCCAaegAwIBAgIQbeoYH1nteXgmCosM1N7EqjAFBgMrZXAwEjEQMA4GA1UE\nAwwHa2V5bGVzczAeFw0yMzExMTQyMjEzMjBaFw0yMzExMTQyMjIzMjBaMBIxEDAO\nBgNVBAMMB2tleWxlc3MwKjAFBgMrZXADIQDGgiY3x9MQ7Fdie+ALolnSU3SfSq9k\nRHDP++U6NfcyQqOCAREwggENMA4GA1UdDwEB/wQEAwIHgDAMBgNVHRMBAf8EAjAA\nMBMGA1UdJQQMMAoGCCsGAQUFBwMDMF0GA1UdEQEB/wRTMFGGT2h0dHBzOi8vZ2l0\naHViLmNvbS9tZXJnZXNlYWwvbWVyZ2VzZWFsLy5naXRodWIvd29ya2Zsb3dzL2Np\nLnltbEByZWZzL2hlYWRzL21haW4wOwYKKwYBBAGDvzABCAQtDCtodHRwczovL3Rv\na2VuLmFjdGlvbnMuZ2l0aHVidXNlcmNvbnRlbnQuY29tMDwGCisGAQQBg78wARgE\nLgwscmVwbzptZXJnZXNlYWwvbWVyZ2VzZWFsOnJlZjpyZWZzL2hlYWRzL21haW4w\nBQYDK2VwA0EA0ZMIin/k6tVzLaL4BdsPI+wkvw9tKOQhExPYIPyDZhuD0a+GlYmA\nhnW7U3JhyfHBW4CL4dg0+FHZNeswnjyUDA==\n-----END CERTIFICATE-----\n",
+					"-----BEGIN CERTIFICATE-----\nMIICAzCCAbWgAwIBAgIQPqDkmmJVOqHr0Lt6hH6cGDAFBgMrZXAwIDEeMBwGA1UE\nAwwVbWVyZ2VzZWFsLXRlc3QtZnVsY2lvMB4XDTIzMTExNDIyMTMyMFoXDTIzMTEx\nNDIyMjMyMFowEjEQMA4GA1UEAwwHa2V5bGVzczAqMAUGAytlcAMhADS02QQxVstt\nzwvrCilJt1WclA0ry22+jFOpswJ446dGo4IBETCCAQ0wDgYDVR0PAQH/BAQDAgeA\nMAwGA1UdEwEB/wQCMAAwEwYDVR0lBAwwCgYIKwYBBQUHAwMwXQYDVR0RAQH/BFMw\nUYZPaHR0cHM6Ly9naXRodWIuY29tL21lcmdlc2VhbC9tZXJnZXNlYWwvLmdpdGh1\nYi93b3JrZmxvd3MvY2kueW1sQHJlZnMvaGVhZHMvbWFpbjA7BgorBgEEAYO/MAEI\nBC0MK2h0dHBzOi8vdG9rZW4uYWN0aW9ucy5naXRodWJ1c2VyY29udGVudC5jb20w\nPAYKKwYBBAGDvzABGAQuDCxyZXBvOm1lcmdlc2VhbC9tZXJnZXNlYWw6cmVmOnJl\nZnMvaGVhZHMvbWFpbjAFBgMrZXADQQB1S8Qz65+Zmpbn/h+d+TkkZnJBhw+J70Hb\ndMU4N/72cUDm2T7h9Z0ItepB+WPxUZiHLiDF3wFMuIlPVm+K71IH\n-----END CERTIFICATE-----\n",
+					"-----BEGIN CERTIFICATE-----\nMIIBIDCB06ADAgECAhAZ1dgYIy9TVCHZKfk62wyBMAUGAytlcDAgMR4wHAYDVQQD\nDBVtZXJnZXNlYWwtdGVzdC1mdWxjaW8wHhcNMjAwMTAxMDAwMDAwWhcNNDAwMTAx\nMDAwMDAwWjAgMR4wHAYDVQQDDBVtZXJnZXNlYWwtdGVzdC1mdWxjaW8wKjAFBgMr\nZXADIQCgmqX0emdZgC/5VfjcLSoUpcmdI76X+GQSf/k4NFWk8KMjMCEwDgYDVR0P\nAQH/BAQDAgEGMA8GA1UdEwEB/wQFMAMBAf8wBQYDK2VwA0EALXOXKmQEoPLcEcFA\nGomhZHKrgc8esDs4YJhZP7cR5TsMKZooqpETF9lbbnuDlZXYi637mxnyvD5gPxIY\n/IKNCg==\n-----END CERTIFICATE-----\n"
+				],
+				"certificateIdentity": "https://github.com/mergeseal/mergeseal/.github/workflows/ci.yml@refs/heads/main",
+				"certificateOidcIssuer": "https://token.actions.githubusercontent.com"
+			}
+		},
+		"trust": {
+			"mode": "keyless",
+			"fulcioRootPem": "-----BEGIN CERTIFICATE-----\nMIIBIDCB06ADAgECAhAZ1dgYIy9TVCHZKfk62wyBMAUGAytlcDAgMR4wHAYDVQQD\nDBVtZXJnZXNlYWwtdGVzdC1mdWxjaW8wHhcNMjAwMTAxMDAwMDAwWhcNNDAwMTAx\nMDAwMDAwWjAgMR4wHAYDVQQDDBVtZXJnZXNlYWwtdGVzdC1mdWxjaW8wKjAFBgMr\nZXADIQCgmqX0emdZgC/5VfjcLSoUpcmdI76X+GQSf/k4NFWk8KMjMCEwDgYDVR0P\nAQH/BAQDAgEGMA8GA1UdEwEB/wQFMAMBAf8wBQYDK2VwA0EALXOXKmQEoPLcEcFA\nGomhZHKrgc8esDs4YJhZP7cR5TsMKZooqpETF9lbbnuDlZXYi637mxnyvD5gPxIY\n/IKNCg==\n-----END CERTIFICATE-----\n",
+			"certificateIdentity": "https://github.com/mergeseal/mergeseal/.github/workflows/ci.yml@refs/heads/main",
+			"certificateOidcIssuer": "https://token.actions.githubusercontent.com"
+		}
+	},
+	"expect": {
+		"accepted": false,
+		"code": "invalid_certificate",
+		"mode": "keyless"
+	},
+	"notes": {
+		"publicTestVector": true,
+		"detail": "The parent has cA false, so it cannot sign the leaf."
+	}
+}

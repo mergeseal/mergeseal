@@ -1,6 +1,6 @@
 # Portable certificate
 
-This document describes the portable surface in `mergeseal/portable`. It does not change [v1.1](v1.1.md) or [the native layout](native.md). The certificate on this surface is a native certificate: core plus one Ed25519 seal, canonical CBOR, at most **192** bytes, wrapped as `ac1.`.
+The implementation-neutral profile, JSON Schemas, and third-party conformance vectors are in [v0.2/SPEC.md](v0.2/SPEC.md). This document describes the portable surface in `mergeseal/portable`. It does not change [v1.1](v1.1.md) or [the native layout](native.md). The certificate on this surface is a native certificate: core plus one Ed25519 seal, canonical CBOR, at most **192** bytes, wrapped as `ac1.`.
 
 No field on this surface stores code, a prompt, a diff, or a claim value. Claim values stay in a separate `aco.` opening, as the native format already requires.
 

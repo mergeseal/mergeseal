@@ -1,0 +1,22 @@
+{
+	"id": "valid-ed25519",
+	"title": "Valid Ed25519 sealed commit",
+	"input": {
+		"nowMs": 1700000001000,
+		"message": "Seal the library change\n\nAgent-Certificate-Portable: ac1.pAECAlgg3Gs4njj5OPiT0Uhb7O9yuQ-gMArqH4kxRWwOKQ6dRO8DpQEbAAABi8_laAACGwAAAaMYXFAAAxsAAAG6YNM4AAQBBQEEgaQBAQJYINBKsjJ0K7SrOhNovUYV5ObQIkq3GgFrr4UgozLJd4c3A4ICAwRYQHhcd_xME1OH0lpxDyBTYtmGZD1sriD5mSRLsueQ2f5tHk7EzGXGgxi8IZoZM11tRTwIoECiXt6eNwNpoiD_iw0\n",
+		"diff": "diff --git a/src/lib.ts b/src/lib.ts\nindex 1111111..2222222 100644\n--- a/src/lib.ts\n+++ b/src/lib.ts\n@@ -1 +1 @@\n-export const value = 1;\n+export const value = 2;\n",
+		"trust": {
+			"mode": "ed25519",
+			"publicKey": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737"
+		}
+	},
+	"expect": {
+		"accepted": true,
+		"code": "verified",
+		"mode": "ed25519"
+	},
+	"notes": {
+		"publicTestVector": true,
+		"canonicalPayload": "{\"diffFingerprint\":\"16387af35187e0fd1299747dbfd715f882edaa38ba611e674863789438805eaf\",\"paths\":[\"src/lib.ts\"],\"testFiles\":0,\"v\":1}"
+	}
+}

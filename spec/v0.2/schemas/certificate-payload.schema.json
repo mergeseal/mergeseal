@@ -1,0 +1,34 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://mergeseal.dev/spec/v0.2/certificate-payload.schema.json",
+	"title": "Portable commit certificate payload",
+	"description": "Canonical payload of a portable commit seal. The UTF-8 encoding of this object, with keys in the order below and no whitespace, is the keyless DSSE payload. The Ed25519 subject is SHA-256 of the commit domain separator followed by those same bytes.",
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["diffFingerprint", "paths", "testFiles", "v"],
+	"properties": {
+		"diffFingerprint": {
+			"type": "string",
+			"pattern": "^[0-9a-f]{64}$",
+			"description": "Lowercase hexadecimal SHA-256 of the canonical diff fingerprint defined in SPEC.md."
+		},
+		"paths": {
+			"type": "array",
+			"uniqueItems": true,
+			"description": "Changed paths from the diff, sorted by unsigned byte order.",
+			"items": {
+				"type": "string",
+				"minLength": 1,
+				"pattern": "^[\u0020-\u007e]+$"
+			}
+		},
+		"testFiles": {
+			"type": "integer",
+			"enum": [0, 1],
+			"description": "1 when any path is a test file under the rules in SPEC.md."
+		},
+		"v": {
+			"const": 1
+		}
+	}
+}

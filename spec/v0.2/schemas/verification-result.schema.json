@@ -1,0 +1,49 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://mergeseal.dev/spec/v0.2/verification-result.schema.json",
+	"title": "Portable commit verification result",
+	"description": "Result of the verification algorithm in SPEC.md. accepted is true only when code is verified.",
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["accepted", "code", "mode"],
+	"properties": {
+		"accepted": {
+			"type": "boolean"
+		},
+		"code": {
+			"type": "string",
+			"enum": [
+				"verified",
+				"human_only",
+				"malformed",
+				"bad_signature",
+				"tampered",
+				"issuer",
+				"invalid_certificate",
+				"identity",
+				"expired",
+				"stale"
+			]
+		},
+		"mode": {
+			"type": "string",
+			"enum": ["ed25519", "keyless", "none"]
+		}
+	},
+	"allOf": [
+		{
+			"if": {
+				"properties": {
+					"accepted": { "const": true }
+				},
+				"required": ["accepted"]
+			},
+			"then": {
+				"properties": {
+					"code": { "const": "verified" },
+					"mode": { "enum": ["ed25519", "keyless"] }
+				}
+			}
+		}
+	]
+}

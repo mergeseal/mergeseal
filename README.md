@@ -48,7 +48,7 @@ With `--json`, exit 1 and exit 2 print one object with `ok`, `error`, `exit`, an
 
 The core plus one seal is at most 192 bytes. Nothing in that check uploads source, prompts, diffs, or claim values.
 
-The normative rules are in [spec/v1.md](spec/v1.md), [spec/v1.1.md](spec/v1.1.md), [spec/native.md](spec/native.md), [spec/portable.md](spec/portable.md), and [spec/coding-gate.md](spec/coding-gate.md).
+The normative rules are in [spec/v0.2/SPEC.md](spec/v0.2/SPEC.md), [spec/v1.md](spec/v1.md), [spec/v1.1.md](spec/v1.1.md), [spec/native.md](spec/native.md), [spec/portable.md](spec/portable.md), and [spec/coding-gate.md](spec/coding-gate.md).
 
 ## Preview in 60 seconds
 

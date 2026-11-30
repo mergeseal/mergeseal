@@ -1,0 +1,78 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://mergeseal.dev/spec/v0.2/keyless-bundle.schema.json",
+	"title": "Keyless OIDC verification bundle",
+	"description": "Sigstore-style bundle for a GitHub Actions OIDC seal. Producers emit only these fields. Verifiers read the certificate and the DSSE signature. The identity and issuer strings inside verificationMaterial are hints and are not authenticated.",
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["mediaType", "dsseEnvelope", "verificationMaterial"],
+	"properties": {
+		"mediaType": {
+			"const": "application/vnd.dev.mergeseal.keyless.v1+json"
+		},
+		"dsseEnvelope": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["payload", "payloadType", "signatures"],
+			"properties": {
+				"payload": {
+					"type": "string",
+					"description": "Standard Base64, with padding, of the canonical payload bytes."
+				},
+				"payloadType": {
+					"const": "application/vnd.dev.mergeseal.keyless.v1"
+				},
+				"signatures": {
+					"type": "array",
+					"minItems": 1,
+					"maxItems": 1,
+					"items": {
+						"type": "object",
+						"additionalProperties": false,
+						"required": ["keyid", "sig"],
+						"properties": {
+							"keyid": {
+								"type": "string",
+								"description": "Lowercase hex of the leaf Ed25519 public key, or an empty hint."
+							},
+							"sig": {
+								"type": "string",
+								"description": "Standard Base64, with padding, of the 64-byte Ed25519 signature."
+							}
+						}
+					}
+				}
+			}
+		},
+		"verificationMaterial": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": [
+				"certificateChain",
+				"certificateIdentity",
+				"certificateOidcIssuer"
+			],
+			"properties": {
+				"certificateChain": {
+					"type": "array",
+					"minItems": 1,
+					"description": "PEM certificates, leaf first. Each item contains one CERTIFICATE block.",
+					"items": {
+						"type": "string",
+						"minLength": 1
+					}
+				},
+				"certificateIdentity": {
+					"type": "string",
+					"minLength": 1,
+					"description": "Hint. Verifiers MUST use the leaf SAN, not this field."
+				},
+				"certificateOidcIssuer": {
+					"type": "string",
+					"minLength": 1,
+					"description": "Hint. Verifiers MUST use the leaf issuer extension, not this field."
+				}
+			}
+		}
+	}
+}

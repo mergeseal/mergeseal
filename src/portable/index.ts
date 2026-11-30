@@ -23,6 +23,14 @@ export {
 	toInTotoStatement,
 	verifyDsseEnvelope,
 } from "../intoto.js";
+export type {
+	CommitInput,
+	Trust,
+	VerifyCode,
+	VerifyMode,
+	VerifyResult,
+} from "./commit.js";
+export { verifyCommit } from "./commit.js";
 export { readCompact } from "./compact.js";
 export type { AgentHost } from "./domain.js";
 export {

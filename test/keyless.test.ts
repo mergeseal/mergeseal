@@ -481,6 +481,12 @@ describe("keyless certificate constraints", () => {
 		});
 	}
 
+	it("accepts a leaf signed directly by an external trust anchor", () => {
+		const trusted = chainTrusts([leaf.pem], ca.certificatePem, nowMs);
+		assert.equal(trusted.names[0], IDENTITY);
+		assert.equal(trusted.issuer, GITHUB_ACTIONS_ISSUER);
+	});
+
 	it("rejects a CA leaf and a path that exceeds pathLenConstraint", () => {
 		assert.throws(
 			() => chainTrusts([ca.certificatePem], ca.certificatePem, nowMs),

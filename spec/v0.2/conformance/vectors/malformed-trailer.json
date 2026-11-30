@@ -1,0 +1,21 @@
+{
+	"id": "malformed-trailer",
+	"title": "Trailer value is not base64url",
+	"input": {
+		"nowMs": 1700000001000,
+		"message": "Seal the library change\n\nAgent-Certificate-Portable: ac1.@@@@\n",
+		"diff": "diff --git a/src/lib.ts b/src/lib.ts\nindex 1111111..2222222 100644\n--- a/src/lib.ts\n+++ b/src/lib.ts\n@@ -1 +1 @@\n-export const value = 1;\n+export const value = 2;\n",
+		"trust": {
+			"mode": "ed25519",
+			"publicKey": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737"
+		}
+	},
+	"expect": {
+		"accepted": false,
+		"code": "malformed",
+		"mode": "ed25519"
+	},
+	"notes": {
+		"publicTestVector": true
+	}
+}

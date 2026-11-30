@@ -1,0 +1,14 @@
+{
+	"profile": "https://mergeseal.dev/spec/v0.2/portable-commit",
+	"vectors": [
+		"valid-ed25519",
+		"valid-keyless",
+		"valid-keyless-leaf",
+		"tampered-diff",
+		"bad-signature",
+		"malformed-trailer",
+		"disallowed-issuer",
+		"missing-x509-constraints",
+		"human-only"
+	]
+}

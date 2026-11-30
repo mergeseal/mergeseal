@@ -1,0 +1,20 @@
+{
+	"id": "human-only",
+	"title": "Human commit without a portable trailer",
+	"input": {
+		"nowMs": 1700000001000,
+		"message": "Document the release notes\n\nSigned-off-by: MergeSeal <team@mergeseal.dev>\n",
+		"diff": "",
+		"trust": {
+			"mode": "none"
+		}
+	},
+	"expect": {
+		"accepted": false,
+		"code": "human_only",
+		"mode": "none"
+	},
+	"notes": {
+		"publicTestVector": true
+	}
+}

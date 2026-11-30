@@ -8,6 +8,8 @@
 mod b64;
 mod biscuit;
 mod cbor;
+mod commit;
+mod commit_x509;
 mod compact;
 mod didkey;
 mod ed25519;
@@ -19,6 +21,9 @@ mod verify;
 pub use b64::{base64url_decode_strict, base64url_encode};
 pub use biscuit::{to_biscuit_facts, BiscuitFactError, VerifiedChecks};
 pub use cbor::{canonical_cbor, Cbor};
+pub use commit::{
+    verify_commit, CommitInput, KeylessBundle, KeylessSignature, Trust, VerifyResult,
+};
 pub use compact::{
     compact_passes, verify_compact, verify_compact_line, BIT_BARE, BIT_BUDGET, BIT_EXPIRED,
     BIT_FRESH, BIT_ONE_SEAL, BIT_PARSED, BIT_SEAL, BIT_STALE, BIT_TIMES, BIT_TRUST, PASS_MASK,
