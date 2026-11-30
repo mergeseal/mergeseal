@@ -131,7 +131,7 @@ jobs:
           warn-only: "true"
 ```
 
-On GitHub that action is `mergeseal/mergeseal/.github/actions/coding-gate@v0.1.0`. The step reads `dist/cli.js` from the checkout, so build first. Set `hold: "true"` to label and draft an uncertified pull request until a receipt is attached.
+On GitHub that action is `mergeseal/mergeseal/.github/actions/coding-gate@v0.2.0`. The step reads `dist/cli.js` from the checkout, so build first. Set `hold: "true"` to label and draft an uncertified pull request until a receipt is attached.
 
 Opt-in keyless signing sets `keyless: "true"`. The workflow needs `id-token: write`. The action still runs the offline gate first. It requests an OIDC token only after that gate passes, then writes a Fulcio-backed bundle. The default `keyless: "false"` does not request a token.
 
