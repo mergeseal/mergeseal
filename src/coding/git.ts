@@ -29,6 +29,11 @@ const DIFF = [
 	"--unified=0",
 ];
 
+// A root commit is diffed against the empty tree, so stdout is the whole
+// tree. spawnSync's 1 MiB default kills that diff and the gate exits 1
+// before --warn-only can turn a missing certificate into exit 0.
+const GIT_MAX_BUFFER = 1024 * 1024 * 1024;
+
 export type FileStat = {
 	readonly file: string;
 	readonly insertions: number;
@@ -418,6 +423,7 @@ function spawnGit(repo: string, args: string[]) {
 	return spawnSync("git", ["--no-pager", ...args], {
 		cwd: repo,
 		encoding: "buffer",
+		maxBuffer: GIT_MAX_BUFFER,
 		env: {
 			...process.env,
 			GIT_CONFIG_NOSYSTEM: "1",

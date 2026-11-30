@@ -92,6 +92,24 @@ function initRepo(): string {
 	return repo;
 }
 
+function wideRootRepo(): string {
+	const repo = mkdtempSync(join(tmpdir(), "coding-gate-root-"));
+	git(repo, ["init"]);
+	git(repo, ["config", "user.email", "gate@example.com"]);
+	git(repo, ["config", "user.name", "Gate"]);
+	git(repo, ["config", "commit.gpgsign", "false"]);
+	const line = Buffer.alloc(128, 0x61);
+	line[127] = 0x0a;
+	const pieces: Buffer[] = [];
+	for (let index = 0; index < 20_000; index += 1) {
+		pieces.push(line);
+	}
+	writeFileSync(join(repo, "wide.txt"), Buffer.concat(pieces));
+	git(repo, ["add", "wide.txt"]);
+	git(repo, ["commit", "-m", "root"]);
+	return repo;
+}
+
 function stage(repo: string, path: string, text: string): void {
 	const file = join(repo, path);
 	const directory = join(file, "..");
@@ -478,6 +496,64 @@ describe("coding gate", () => {
 		assert.equal(body.reason, "missing");
 		assert.equal(body.checks.signature, "fail");
 		assert.equal("score" in body, false);
+	});
+
+	it("warn-only accepts a root commit larger than the 1 MiB git buffer", () => {
+		const repo = wideRootRepo();
+		const view = readCommit(repo, "HEAD");
+		assert.ok(view.diff.length > 1024 * 1024);
+		assert.equal(view.files.includes("wide.txt"), true);
+		const cli = new URL("../dist/cli.js", import.meta.url);
+		const warned = spawnSync(
+			process.execPath,
+			[
+				cli.pathname,
+				"gate",
+				"--repo",
+				repo,
+				"--rev",
+				"HEAD",
+				"--warn-only",
+				"--json",
+				"--now",
+				"10",
+			],
+			{ encoding: "utf8" },
+		);
+		assert.equal(warned.status, 0, warned.stderr);
+		const warning = JSON.parse(warned.stdout) as {
+			ok: boolean;
+			reason: string;
+			warnOnly: boolean;
+		};
+		assert.equal(warning.ok, false);
+		assert.equal(warning.reason, "missing");
+		assert.equal(warning.warnOnly, true);
+		const enforced = spawnSync(
+			process.execPath,
+			[
+				cli.pathname,
+				"gate",
+				"--repo",
+				repo,
+				"--rev",
+				"HEAD",
+				"--json",
+				"--now",
+				"10",
+			],
+			{ encoding: "utf8" },
+		);
+		assert.equal(enforced.status, 1, enforced.stderr);
+		const failure = JSON.parse(enforced.stdout) as {
+			ok: boolean;
+			reason: string;
+			warnOnly?: boolean;
+		};
+		assert.equal(failure.ok, false);
+		assert.equal(failure.reason, "missing");
+		assert.equal(failure.warnOnly, undefined);
+		assert.equal(enforced.stderr.includes("git "), false);
 	});
 
 	it("blocks a test-count drop unless a human co-signs", () => {
@@ -871,6 +947,61 @@ describe("coding gate", () => {
 		]) {
 			assert.equal(spawnSync("test", ["!", "-e", join(dir, name)]).status, 0);
 		}
+	});
+
+	it("lets warn-only exit 0 and keeps an enforcing gate failure", () => {
+		const action = readFileSync(
+			new URL("../.github/actions/coding-gate/action.yml", import.meta.url),
+			"utf8",
+		);
+		const script = runScripts(action)[0] ?? "";
+		const dir = mkdtempSync(join(tmpdir(), "gate-action-exit-"));
+		const bin = join(dir, "bin");
+		mkdirSync(bin);
+		writeFileSync(
+			join(bin, "node"),
+			[
+				"#!/bin/sh",
+				'if [ "$1" = "dist/cli.js" ] && [ "$2" = "gate" ]; then',
+				'  printf \'%s\\n\' \'{"ok":false,"summary":"missing certificate","reason":"missing"}\'',
+				'  for arg in "$@"; do',
+				'    if [ "$arg" = "--warn-only" ]; then',
+				"      exit 0",
+				"    fi",
+				"  done",
+				"  exit 1",
+				"fi",
+				'exec "$REAL_NODE" "$@"',
+				"",
+			].join("\n"),
+			{ mode: 0o755 },
+		);
+		const env = {
+			...process.env,
+			PATH: `${bin}:${process.env.PATH ?? ""}`,
+			REAL_NODE: process.execPath,
+			RUNNER_TEMP: dir,
+			GATE_REV: "HEAD",
+			GATE_BASE: "",
+			GATE_NOW: "",
+			GATE_JWKS: join(dir, "missing-jwks"),
+			GATE_HOLD: "false",
+			GATE_LABEL: "",
+		};
+		const warned = spawnSync("bash", ["-c", script], {
+			cwd: dir,
+			encoding: "utf8",
+			env: { ...env, GATE_WARN_ONLY: "true" },
+		});
+		assert.equal(warned.status, 0, warned.stderr);
+		assert.match(warned.stdout, /missing certificate/);
+		const enforced = spawnSync("bash", ["-c", script], {
+			cwd: dir,
+			encoding: "utf8",
+			env: { ...env, GATE_WARN_ONLY: "false" },
+		});
+		assert.equal(enforced.status, 1, enforced.stdout);
+		assert.match(enforced.stdout, /missing certificate/);
 	});
 
 	it("verifies the same fingerprint under a new commit sha", () => {
