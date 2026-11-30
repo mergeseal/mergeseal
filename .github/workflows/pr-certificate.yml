@@ -1,0 +1,210 @@
+name: MergeSeal
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+# One job. The gate runs on the runner. The pull request receives the
+# verdict only. Source, diffs, and prompts are not uploaded.
+
+jobs:
+  certificate:
+    name: certificate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Fetch the base commit
+        run: git fetch --no-tags origin ${{ github.event.pull_request.base.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Run the offline gate
+        run: |
+          set -euo pipefail
+          args=(gate --base "${{ github.event.pull_request.base.sha }}" --json --warn-only)
+          if [ -f .agent-cert/issuer.jwks.json ]; then
+            args+=(--issuer-jwks .agent-cert/issuer.jwks.json)
+          fi
+          node dist/cli.js "${args[@]}" > "$RUNNER_TEMP/gate.json"
+      - name: Post the plain-English summary
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GATE_FILE: ${{ runner.temp }}/gate.json
+          COMMENT_FILE: ${{ runner.temp }}/certificate-comment.md
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'EOF'
+          import { readFileSync, writeFileSync } from "node:fs";
+          const body = JSON.parse(readFileSync(process.env.GATE_FILE, "utf8"));
+          const summary = typeof body.summary === "string"
+            ? body.summary
+            : "The certificate check did not return a summary.";
+          const text = `<!-- agent-cert-check -->\n${summary}\n`;
+          writeFileSync(process.env.COMMENT_FILE, text);
+          if (process.env.GITHUB_STEP_SUMMARY) {
+            writeFileSync(process.env.GITHUB_STEP_SUMMARY, text);
+          }
+          EOF
+          number="${{ github.event.pull_request.number }}"
+          repo="${{ github.repository }}"
+          ids="$(gh api --paginate "repos/${repo}/issues/${number}/comments" --jq '.[] | select(.body | startswith("<!-- agent-cert-check -->")) | .id')"
+          existing="${ids%%$'\n'*}"
+          if [ -n "${existing}" ]; then
+            gh api --method PATCH "repos/${repo}/issues/comments/${existing}" -f body="$(cat "$COMMENT_FILE")"
+          else
+            gh pr comment "$number" --body-file "$COMMENT_FILE"
+          fi
+      - name: Set the pass or fail badge
+        if: always()
+        env:
+          GATE_FILE: ${{ runner.temp }}/gate.json
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'EOF'
+          import { readFileSync } from "node:fs";
+          const body = JSON.parse(readFileSync(process.env.GATE_FILE, "utf8"));
+          process.exit(body.ok === true ? 0 : 1);
+          EOF
+      - name: Hold an uncertified pull request
+        if: always() && vars.AGENT_CERT_HOLD == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GATE_FILE: ${{ runner.temp }}/gate.json
+          HOLD_FILE: ${{ runner.temp }}/agent-cert-hold.json
+        run: |
+          set -uo pipefail
+          set +e
+          node dist/cli.js hold --result "$GATE_FILE" --json > "$HOLD_FILE"
+          action=$(node --input-type=module -e 'import { readFileSync } from "node:fs"; import { holdDecision } from "./dist/coding/hold.js"; let text = ""; try { text = readFileSync(process.env.HOLD_FILE, "utf8"); } catch { process.stdout.write("unchanged"); process.exit(0); } process.stdout.write(holdDecision(text));')
+          label=$(node --input-type=module -e 'import { readFileSync } from "node:fs"; let plan; try { plan = JSON.parse(readFileSync(process.env.HOLD_FILE, "utf8")); } catch { process.exit(0); } if (plan && typeof plan.label === "string") process.stdout.write(plan.label);')
+          number="${{ github.event.pull_request.number }}"
+          repo="${{ github.repository }}"
+          drafted="agent-cert:drafted"
+          if [ "$action" = "hold" ]; then
+            gh label create "$label" --repo "$repo" --color B60205 --description "Waiting for a coding certificate"
+            gh label create "$drafted" --repo "$repo" --color B60205 --description "Drafted by the coding certificate hold"
+            gh pr edit "$number" --repo "$repo" --add-label "$label"
+            already=$(gh pr view "$number" --repo "$repo" --json isDraft --jq .isDraft)
+            view_status=$?
+            if [ "$view_status" -ne 0 ]; then
+              echo "mergeseal: could not read whether the pull request is a draft; leaving it unchanged" >&2
+            elif [ "$already" != "true" ]; then
+              gh pr edit "$number" --repo "$repo" --add-label "$drafted"
+              label_status=$?
+              if [ "$label_status" -ne 0 ]; then
+                echo "mergeseal: could not record ${drafted}; not converting the pull request to a draft" >&2
+              else
+                gh pr ready "$number" --repo "$repo" --undo
+              fi
+            fi
+          elif [ "$action" = "release" ]; then
+            names=$(gh pr view "$number" --repo "$repo" --json labels --jq '.labels[].name')
+            view_status=$?
+            if [ "$view_status" -ne 0 ]; then
+              echo "mergeseal: could not read pull request labels; leaving the draft state unchanged" >&2
+            else
+              found=0
+              rest="$names"
+              while [ -n "$rest" ]; do
+                name="${rest%%$'\n'*}"
+                if [ "$name" = "$drafted" ]; then
+                  found=1
+                fi
+                case "$rest" in
+                  *$'\n'*) rest="${rest#*$'\n'}" ;;
+                  *) rest="" ;;
+                esac
+              done
+              if [ "$found" -eq 1 ]; then
+                gh pr ready "$number" --repo "$repo"
+                ready_status=$?
+                if [ "$ready_status" -eq 0 ]; then
+                  gh pr edit "$number" --repo "$repo" --remove-label "$drafted"
+                else
+                  echo "mergeseal: could not mark the pull request ready; keeping ${drafted}" >&2
+                fi
+              fi
+            fi
+            gh pr edit "$number" --repo "$repo" --remove-label "$label"
+          else
+            echo "mergeseal: hold plan is missing or invalid; leaving the pull request unchanged" >&2
+          fi
+          # Status labels come from the hold plan. This block does not draft.
+          names=$(gh pr view "$number" --repo "$repo" --json labels --jq '.labels[].name')
+          view_status=$?
+          if [ "$view_status" -ne 0 ]; then
+            echo "mergeseal: could not read pull request labels; leaving status labels unchanged" >&2
+          else
+            export LABEL_NAMES="$names"
+            edits=$(node --input-type=module -e 'import { readFileSync } from "node:fs"; import { formatLabelEdits } from "./dist/coding/hold.js"; let text = ""; try { text = readFileSync(process.env.HOLD_FILE, "utf8"); } catch { process.exit(0); } process.stdout.write(formatLabelEdits(text, process.env.LABEL_NAMES ?? ""));')
+            rest="$edits"
+            while [ -n "$rest" ]; do
+              line="${rest%%$'\n'*}"
+              case "$rest" in
+                *$'\n'*) rest="${rest#*$'\n'}" ;;
+                *) rest="" ;;
+              esac
+              op="${line%%$'\t'*}"
+              tail="${line#*$'\t'}"
+              if [ "$op" = "remove" ]; then
+                encoded=$(node --input-type=module -e 'import { encodeLabelName } from "./dist/coding/hold.js"; process.stdout.write(encodeLabelName(process.argv[1] ?? ""));' "$tail")
+                response=$(gh api --method DELETE -i "repos/${repo}/issues/${number}/labels/${encoded}")
+                remove_status=$?
+                http_line="${response%%$'\n'*}"
+                case "$http_line" in
+                  *" 404"*)
+                    ;;
+                  *)
+                    if [ "$remove_status" -ne 0 ]; then
+                      echo "mergeseal: could not remove status label ${tail}" >&2
+                    fi
+                    ;;
+                esac
+              elif [ "$op" = "add" ]; then
+                name="${tail%%$'\t'*}"
+                tail="${tail#*$'\t'}"
+                color="${tail%%$'\t'*}"
+                description="${tail#*$'\t'}"
+                encoded=$(node --input-type=module -e 'import { encodeLabelName } from "./dist/coding/hold.js"; process.stdout.write(encodeLabelName(process.argv[1] ?? ""));' "$name")
+                create_body=$(node --input-type=module -e 'import { labelCreateBody } from "./dist/coding/hold.js"; process.stdout.write(labelCreateBody(process.argv[1] ?? "", process.argv[2] ?? "", process.argv[3] ?? ""));' "$name" "$color" "$description")
+                update_body=$(node --input-type=module -e 'import { labelUpdateBody } from "./dist/coding/hold.js"; process.stdout.write(labelUpdateBody(process.argv[1] ?? "", process.argv[2] ?? ""));' "$color" "$description")
+                attach_body=$(node --input-type=module -e 'import { labelAttachBody } from "./dist/coding/hold.js"; process.stdout.write(labelAttachBody(process.argv[1] ?? ""));' "$name")
+                create_response=$(gh api --method POST -i "repos/${repo}/labels" --input - <<<"$create_body")
+                create_status=$?
+                create_line="${create_response%%$'\n'*}"
+                case "$create_line" in
+                  *" 201"*)
+                    ;;
+                  *" 422"*)
+                    gh api --method PATCH "repos/${repo}/labels/${encoded}" --input - <<<"$update_body"
+                    patch_status=$?
+                    if [ "$patch_status" -ne 0 ]; then
+                      echo "mergeseal: could not create status label ${name}" >&2
+                    fi
+                    ;;
+                  *)
+                    if [ "$create_status" -ne 0 ]; then
+                      echo "mergeseal: could not create status label ${name}" >&2
+                    fi
+                    ;;
+                esac
+                gh api --method POST "repos/${repo}/issues/${number}/labels" --input - <<<"$attach_body"
+                add_status=$?
+                if [ "$add_status" -ne 0 ]; then
+                  echo "mergeseal: could not add status label ${name}" >&2
+                fi
+              fi
+            done
+          fi
+          exit 0

@@ -1,0 +1,22 @@
+[package]
+name = "mergeseal-wasm"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+authors = ["MergeSeal Contributors"]
+description = "WASM compact Ed25519 verifier with the same status word as mergeseal."
+repository = "https://github.com/mergeseal/mergeseal"
+homepage = "https://mergeseal.dev"
+readme = "../../README.md"
+keywords = ["ed25519", "wasm", "certificate", "offline", "mergeseal"]
+categories = ["cryptography"]
+rust-version = "1.83"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+mergeseal = { path = "../mergeseal", version = "0.1.0" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "=0.2.17", features = ["custom"] }

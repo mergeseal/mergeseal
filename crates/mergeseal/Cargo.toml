@@ -1,0 +1,26 @@
+[package]
+name = "mergeseal"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+authors = ["MergeSeal Contributors"]
+description = "Offline verifier for MergeSeal v1.1 tokens and the compact Ed25519 seal."
+repository = "https://github.com/mergeseal/mergeseal"
+homepage = "https://mergeseal.dev"
+readme = "../../README.md"
+keywords = ["ai-agent", "code-signing", "ed25519", "commit-trailer", "supply-chain"]
+categories = ["cryptography"]
+rust-version = "1.83"
+
+[dependencies]
+ed25519-dalek = { version = "=2.1.1", features = ["batch"] }
+num-bigint = "=0.4.6"
+sha2 = "=0.10.8"
+# Keep the cryptography stack on releases this Rust 1.83 toolchain can compile.
+# zeroize_derive 1.5 needs edition 2024, which this toolchain does not have.
+zeroize = "=1.8.1"
+zeroize_derive = "=1.4.2"
+base64ct = "=1.6.0"
+
+[dev-dependencies]
+serde_json = "1.0.133"

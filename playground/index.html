@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>MergeSeal preview</title>
+		<link rel="stylesheet" href="./styles.css" />
+	</head>
+	<body>
+		<header>
+			<p class="eyebrow">MergeSeal preview · offline · test key</p>
+			<h1>MergeSeal</h1>
+			<p class="lede">
+				Issue an <code>ac1.</code> certificate, verify it in this page, then
+				mark it stale or revoke it. Verification stays in the browser.
+				Certificates issued here are not production credentials and cannot
+				move money.
+			</p>
+		</header>
+		<main>
+			<section class="panel" aria-label="Laboratory">
+				<div class="row">
+					<button id="issue" type="button">Issue certificate</button>
+					<button id="delegate" type="button">Delegate hop</button>
+					<button id="stale" type="button">Mark stale</button>
+					<button id="revoke" type="button">Revoke leaf</button>
+					<button id="checks" type="button">Run checks</button>
+				</div>
+				<label>
+					Now (ms)
+					<input id="now-ms" type="number" value="2000" />
+				</label>
+				<label>
+					Action
+					<select id="action">
+						<option value="trade">trade</option>
+						<option value="cancel">cancel</option>
+						<option value="closeout">closeout</option>
+					</select>
+				</label>
+				<button id="evaluate" type="button">Evaluate policy</button>
+				<p id="hops">0 hops</p>
+				<pre id="policy-result">Issue a certificate to begin.</pre>
+			</section>
+			<section class="panel" aria-label="Token">
+				<label>
+					Issuer JWKS
+					<textarea id="jwks" rows="6" spellcheck="false"></textarea>
+				</label>
+				<label>
+					Certificate token
+					<textarea id="token" rows="8" spellcheck="false"></textarea>
+				</label>
+				<button id="inspect" type="button">Inspect and verify</button>
+				<pre id="inspect-result"></pre>
+			</section>
+		</main>
+		<script type="module" src="./app.js"></script>
+	</body>
+</html>

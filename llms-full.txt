@@ -1,0 +1,254 @@
+# MergeSeal
+
+> Don't trust the agent's "all tests pass." Verify it.
+
+Flags agent PRs that weakened tests or skipped checks.
+
+MergeSeal gives every agent code change a signed receipt: which checks ran, which passed, on exactly which code. Change one line and the seal breaks. Verify offline in under 0.5 ms.
+
+The runner holds the signing key; the agent never sees it.
+
+Signed receipts for agent code changes · <0.5 ms offline verify
+
+One command adds MergeSeal. No account, no API key, and no network call.
+
+Verification runs on the machine that already has the commit. Source, prompts, diffs, and claim values stay there. The core plus one seal is at most 192 bytes. A seal that needs a network to mean anything is not a MergeSeal seal.
+
+Site: https://mergeseal.dev
+Repository: https://github.com/mergeseal/mergeseal
+
+This file is the agent-facing contract for https://mergeseal.dev/llms-full.txt. The same exit codes and JSON object are specified in docs/cli-contract.md in the repository.
+
+## Install
+
+```
+npx mergeseal
+cargo install mergeseal
+```
+
+`npx mergeseal` is the CLI and needs Node.js 22 or newer. `cargo install mergeseal` installs `mergeseal-portable` and `mergeseal-bench`. The portable verifier checks a compact seal offline. The bench binary is the local timing tool.
+
+## Add MergeSeal
+
+```
+npx mergeseal init
+```
+
+One command. It writes:
+
+- `.cursor/rules/mergeseal.mdc`
+- `.cursor/skills/mergeseal/SKILL.md`
+
+It does not create an account, read an API key, or open a socket. Optional `--repo DIR` chooses the repository. The default is the current directory.
+
+Opt-in local sealing:
+
+```
+npx mergeseal init --claude-code --cursor --codex --git-hook
+npx mergeseal init --yes
+npx mergeseal init --interactive
+npx mergeseal init --dry-run --cursor
+npx mergeseal init --uninstall
+```
+
+`--cursor` also writes the rule and the skill. `--yes` installs every detected host: `.claude`, `CLAUDE.md`, or `.mcp.json` for Claude Code, `.cursor` for Cursor, `.codex` for Codex, and `.git` for the git hook. `--interactive` reads one line: `all`, `detected`, `none`, or a comma-separated list. A second run does not duplicate entries. Unrelated hooks and settings stay. Invalid JSON or TOML is left in place and the command exits 2. `--dry-run` writes nothing. `--uninstall` removes only MergeSeal's entries.
+
+The agent hook exits 0 when `MERGESEAL_KEY` is unset. The git `commit-msg` block skips the same way. The hook forwards only the agent id and keeps `MERGESEAL_KEY` in the environment. A worktree installs that hook in the common git dir. An empty answer on a terminal still writes the Cursor rule and skill. `--uninstall` removes editor entries when the directory is not a git repository. Cursor, Claude Code, and Codex also register a local `mergeseal` stdio server that runs `mergeseal mcp`. No socket is opened. `mergeseal mcp` flushes stdout before it exits.
+
+`npx mergeseal mcp` speaks JSON-RPC 2.0 on stdio, one object per line. Methods are `initialize`, `tools/list`, and `tools/call`. Tools are `mergeseal_verify` (`token`, `now`, `publicKey`), `mergeseal_inspect` (`token`), and `mergeseal_seal` (`host`, `agentId`, `privateKey`, `issuedAt`, `freshUntil`, `expiresAt`). Times are decimal strings. The private key is not returned. A failed check stays in the tool result. Closing stdin exits 0.
+
+Success with `--json`:
+
+```json
+{"ok":true,"wrote":[".cursor/rules/mergeseal.mdc",".cursor/skills/mergeseal/SKILL.md"],"network":false,"next":"npx mergeseal native quickstart --json"}
+```
+
+Run `next` after init. `native quickstart` checks a demo seal and does not open a socket. Expect exit 0, `"network": false`, and `"withinBudget": true`.
+
+## Exit codes
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | verified |
+| 1 | policy or verify failed |
+| 2 | usage or config error |
+
+Exit 0 on `verify`, `portable verify`, `native verify`, and `gate` means the check passed. `--warn-only` on `gate` and `native verify` still exits 0 when the check fails. `ok` is `false` in that object, and `error`, `exit`, and `next` are omitted. Without `--warn-only`, the same failure exits 1.
+
+`native quickstart` exits 0 only when the demo seal verifies.
+
+`mergeseal-portable` uses the same three codes and prints text (`ok` or `reject`). It has no `--json`. Use `npx mergeseal portable verify` for the JSON object.
+
+## --json schema
+
+`--json` writes one JSON object to stdout and nothing else. The same arguments print the same bytes, aside from `keygen` (a new key) and any command that reads the clock because `--now` was omitted.
+
+Exit 1 and exit 2 always include:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `ok` | `false` | the command did not verify |
+| `error` | string | stable text. A policy or verify failure uses its reason token. Usage uses the sentence printed after `mergeseal:`. |
+| `exit` | `1` or `2` | the process exit code |
+| `next` | string | the next command to run |
+
+Usage (exit 2) is exactly these four keys, in this order:
+
+```json
+{"ok":false,"error":"missing command","exit":2,"next":"npx mergeseal init"}
+```
+
+A policy or verify failure keeps the command fields (`state`, `reason`, `allow`, `checks`, and the rest) and appends `error`, `exit`, and `next`.
+
+```json
+{"ok":false,"state":"rejected","reason":"malformed","error":"malformed","exit":1,"next":"npx mergeseal inspect TOKEN --now MS --json"}
+```
+
+Text mode writes `mergeseal: <error>` and `next: <command>` to stderr.
+
+Run `next` as written. Replace placeholders with values you already have. Do not invent a registry URL. Leave `--registry` off unless one was supplied.
+
+### Next command
+
+| Situation | next |
+| --- | --- |
+| No command | `npx mergeseal init` |
+| Unknown command | `npx mergeseal --help` |
+| `init` usage | `npx mergeseal init` |
+| `init` success | `npx mergeseal native quickstart --json` |
+| `init --uninstall` success | `npx mergeseal init` |
+| `mcp` usage | `npx mergeseal mcp` |
+| `keygen` usage | `npx mergeseal keygen --json` |
+| `verify`, `issue`, `delegate`, `revoke` usage | `npx mergeseal verify TOKEN --issuer-jwks FILE --now MS --json` |
+| `verify`, `issue`, `delegate`, `revoke`, `inspect` failure | `npx mergeseal inspect TOKEN --now MS --json` |
+| `inspect` usage | `npx mergeseal inspect TOKEN --now MS --json` |
+| `gate` or `hold` usage; `gate`, `hook`, `policy`, `hold` failure | `npx mergeseal gate --rev HEAD --json` |
+| `hook` usage | `npx mergeseal hook install` |
+| `policy` usage | `npx mergeseal policy sign --issuer-id ID --issuer-key-id KID --issuer-key KEY --policy-id ID --allow GLOB --max-files N --max-lines N --test-command CMD --fresh-window MS --json` |
+| `portable` usage or failure | `npx mergeseal portable verify TOKEN --now MS --public-key HEX --json` |
+| `native` or `registry` usage or failure | `npx mergeseal native verify TOKEN --now MS --public-key HEX --json` |
+| `native quickstart` failure | `npx mergeseal native quickstart --json` |
+
+Placeholders: `TOKEN`, `FILE`, `MS`, `HEX`, `HEAD`, `ID`, `KID`, `KEY`, `GLOB`, `N`, `CMD`.
+
+## Commands and flags
+
+Global: `--json` writes one object. `--help` prints this command list and exits 0.
+
+```
+npx mergeseal init [--repo DIR]
+  [--claude-code] [--cursor] [--codex] [--git-hook]
+  [--yes] [--interactive] [--dry-run] [--uninstall]
+
+npx mergeseal mcp
+
+npx mergeseal keygen
+
+npx mergeseal issue --issuer-id ID --issuer-key-id KID --issuer-key KEY
+  --agent-public-key KEY --tier N --usd-cap N --notional-cap N
+  --issued-at MS --fresh-until MS --expires-at MS
+  --suite FILE --config-hex HEX --owner-secret-hex HEX
+  [--capability TOKEN] [--product TOKEN] [--behavior FILE]
+
+npx mergeseal inspect TOKEN [--now MS] [--issuer-jwks FILE]
+
+npx mergeseal delegate --parent-token TOKEN --parent-key KEY
+  --agent-public-key KEY --tier N --usd-cap N --notional-cap N
+  --fresh-until MS --expires-at MS --suite FILE
+  --config-hex HEX --owner-secret-hex HEX
+  [--capability TOKEN] [--product TOKEN] [--behavior FILE]
+
+npx mergeseal verify TOKEN --issuer-jwks FILE [--now MS]
+  [--action trade|cancel|closeout] [--proof ENVELOPE]
+  [--revocation-root HEX] [--revocation-epoch MS]
+  [--staple FILE] [--require-revocation]
+
+npx mergeseal revoke --issuer-id ID --issuer-key-id KID --issuer-key KEY
+  --epoch MS [--cert-id HEX] [--for-token TOKEN] [--previous-epoch MS]
+
+npx mergeseal policy sign --issuer-id ID --issuer-key-id KID --issuer-key KEY
+  --policy-id ID --allow GLOB --max-files N --max-lines N
+  --test-command CMD --fresh-window MS
+  [--protect GLOB] [--human-key KEY] [--lint-command CMD]
+  [--typecheck-command CMD] [--package GLOB] [--verify-tests]
+  [--issuer-signer-command CMD --issuer-signer-mode external|ci|keychain]
+
+npx mergeseal hook install|run|stamp|guard [--agent-touched]
+npx mergeseal hook install [--repo DIR]
+
+npx mergeseal gate [--rev REV] [--base REV] [--token ACG] [--warn-only]
+  [--now MS] [--verify-tests] [--trust-root FILE] [--biscuit-facts]
+
+npx mergeseal registry serve --trust-root FILE [--port N]
+
+npx mergeseal hold --result FILE
+
+npx mergeseal bench
+
+npx mergeseal native quickstart
+
+npx mergeseal native issue --subject-hex HEX --issued-at MS
+  --fresh-until MS --expires-at MS
+  [--tier N] [--caps N] [--key KEY] [--kid HEX] [--cover N]
+
+npx mergeseal native verify TOKEN [--now MS] [--warn-only] [--fail-closed]
+  [--require-seal] [--registry URL] [--public-key KEY]
+  [--action use|cancel|closeout]
+
+npx mergeseal native stacks --file FILE --subject-hex HEX --now MS
+  --window MS --stack ID [--enable-multi-stack]
+  [--decay one-step|per-window] [--opted-out unrated|omit]
+
+npx mergeseal portable verify TOKEN --now MS --public-key HEX
+
+npx mergeseal portable trailer write --message-file FILE --token TOKEN
+npx mergeseal portable trailer read (--message-file FILE | --repo DIR --rev REV)
+
+npx mergeseal portable hook emit --host cursor|claude-code|codex|windsurf|cli
+  --agent-id ID --issued-at MS --fresh-until MS --expires-at MS --key KEY
+
+npx mergeseal portable receipt --deploy ID --token TOKEN --tests-id ID
+  --tests-exit 0 --tests-at MS --approval-by ID --approval-at MS
+
+npx mergeseal portable snippets
+
+npx mergeseal export --format in-toto --token TOKEN --now MS --public-key KEY
+  --name NAME --issuer-id ID --test-count N
+  [--key-id KID] [--secrets-clean] [--human-cosigned]
+```
+
+`hook install` writes local git hooks. `hook run` refuses `--no-verify` and exits 2. `registry serve` binds `127.0.0.1` only. `native stacks` stays off until `--enable-multi-stack`; without that flag it exits 2.
+
+Host shims (`portable hook emit`) put the host's agent id in the payload and nothing else. A payload that contains code, a prompt, a diff, or a claim value is rejected.
+
+The commit trailer for the compact token is `Agent-Certificate-Portable:`. The coding gate keeps `Agent-Certificate:` for its bundle. Both can sit on one commit.
+
+## Rust verifier
+
+```
+cargo install mergeseal
+mergeseal-portable verify TOKEN --now MS --public-key HEX
+mergeseal-portable verify --token TOKEN --now MS --public-key HEX
+mergeseal-portable status
+```
+
+`status` reads lines of `TOKEN NOW KEY` on stdin and prints one status word per line. `KEY` is 32-byte hex or `did:key:z6Mk...`. Exit 0 accepts, exit 1 rejects, exit 2 is usage.
+
+UCAN, Biscuit, and Macaroons say what is allowed. MergeSeal says which checks passed on this diff. The did:key trust root, the Biscuit facts, and a 3-line authorizer are in docs/ucan-biscuit.md. `gate --biscuit-facts` adds those facts only after a certificate verifies. With `--json` they are the `biscuitFacts` string on the one object.
+
+## Ecosystem
+
+MergeSeal is the small offline receipt. in-toto and Sigstore are the larger archive. `mergeseal export --format in-toto` verifies the compact seal first and prints one in-toto Statement v1 (`https://mergeseal.dev/receipt/v1`). Exit 0 prints that statement. Exit 1 is a verify failure. Exit 2 is usage. The statement is not a Fulcio certificate, a Rekor entry, or a DSSE envelope. Details are in docs/ucan-biscuit.md.
+
+## First checks
+
+```
+npx mergeseal init
+npx mergeseal native quickstart --json
+npx mergeseal keygen --json
+npx mergeseal portable verify TOKEN --now MS --public-key HEX --json
+npx mergeseal gate --rev HEAD --json
+```
+
+https://mergeseal.dev
+https://github.com/mergeseal/mergeseal

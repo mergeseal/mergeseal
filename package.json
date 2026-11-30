@@ -1,0 +1,96 @@
+{
+	"name": "mergeseal",
+	"version": "0.1.0",
+	"description": "Flags agent PRs that weakened tests or skipped checks.",
+	"license": "Apache-2.0",
+	"author": "MergeSeal Contributors",
+	"homepage": "https://mergeseal.dev",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/mergeseal/mergeseal.git"
+	},
+	"bugs": {
+		"url": "https://github.com/mergeseal/mergeseal/issues"
+	},
+	"keywords": [
+		"ai-agent",
+		"code-signing",
+		"ci-gate",
+		"mcp",
+		"cursor",
+		"claude-code",
+		"codex",
+		"ed25519",
+		"commit-trailer",
+		"supply-chain",
+		"mergeseal",
+		"certificate",
+		"offline"
+	],
+	"bin": {
+		"mergeseal": "./dist/cli.js"
+	},
+	"files": [
+		"dist",
+		"spec",
+		"LICENSE",
+		"NOTICE",
+		"README.md",
+		"CHANGELOG.md",
+		"SECURITY.md",
+		"CONTRIBUTING.md",
+		"llms.txt",
+		"llms-full.txt",
+		"docs",
+		"skills",
+		"templates"
+	],
+	"type": "module",
+	"engines": {
+		"node": ">=22"
+	},
+	"exports": {
+		"./v1": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./v1.1": {
+			"types": "./dist/v1_1/index.d.ts",
+			"import": "./dist/v1_1/index.js"
+		},
+		"./coding": {
+			"types": "./dist/coding/index.d.ts",
+			"import": "./dist/coding/index.js"
+		},
+		"./native": {
+			"types": "./dist/native/index.d.ts",
+			"import": "./dist/native/index.js"
+		},
+		"./portable": {
+			"types": "./dist/portable/index.d.ts",
+			"import": "./dist/portable/index.js"
+		}
+	},
+	"scripts": {
+		"build": "tsc -p tsconfig.json",
+		"prepublishOnly": "npm run build",
+		"typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+		"test": "tsc -p tsconfig.json && tsc -p tsconfig.test.json --noEmit && node scripts/build-playground.ts && node --test test/*.test.ts",
+		"demo": "tsc -p tsconfig.json && node scripts/demo.ts",
+		"playground:build": "tsc -p tsconfig.json && node scripts/build-playground.ts",
+		"preview": "npm run build && node scripts/build-playground.ts && node dist/preview/server.js",
+		"preview:shots": "npm run build && node scripts/build-playground.ts && node scripts/preview-shots.ts",
+		"lint": "biome check .",
+		"format": "biome format --write .",
+		"check": "biome check . && npm test",
+		"bench": "cargo run --release -p mergeseal --bin mergeseal-bench",
+		"wasm": "tsc -p tsconfig.json && cargo build -p mergeseal --bin mergeseal-portable && cargo build -p mergeseal-wasm --target wasm32-unknown-unknown --release --lib && node scripts/wasm-check.ts",
+		"build:site": "tsc -p tsconfig.json && node scripts/build-site.ts",
+		"smoke:site": "node scripts/smoke-site.ts"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.3.8",
+		"@types/node": "^22.19.3",
+		"typescript": "^5.9.3"
+	}
+}

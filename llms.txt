@@ -1,0 +1,63 @@
+# MergeSeal
+
+> Don't trust the agent's "all tests pass." Verify it.
+
+Flags agent PRs that weakened tests or skipped checks.
+
+MergeSeal gives every agent code change a signed receipt: which checks ran, which passed, on exactly which code. Change one line and the seal breaks. Verify offline in under 0.5 ms.
+
+The runner holds the signing key; the agent never sees it.
+
+Signed receipts for agent code changes · <0.5 ms offline verify
+
+One command adds MergeSeal. No account, no API key, and no network call.
+
+Verification runs on the machine that already has the commit. Source, prompts, diffs, and claim values stay there. The core plus one seal is at most 192 bytes.
+
+Install:
+
+- npx mergeseal
+- cargo install mergeseal
+
+`npx mergeseal` is the CLI (Node.js 22 or newer). `cargo install mergeseal` installs the offline verifier `mergeseal-portable`.
+
+Add MergeSeal to a repository:
+
+```
+npx mergeseal init
+```
+
+That writes `.cursor/rules/mergeseal.mdc` and `.cursor/skills/mergeseal/SKILL.md`. It does not create an account, read an API key, or open a socket.
+
+Opt-in local sealing:
+
+```
+npx mergeseal init --claude-code --cursor --codex --git-hook
+npx mergeseal init --yes
+npx mergeseal init --dry-run --cursor
+npx mergeseal init --uninstall
+npx mergeseal mcp
+```
+
+`--yes` installs sealing for the hosts it detects. The install merges and does not remove unrelated hooks. `mergeseal mcp` is a local stdio JSON-RPC server with `mergeseal_verify`, `mergeseal_inspect`, and `mergeseal_seal`.
+
+Exit codes:
+
+- 0 verified
+- 1 policy or verify failed
+- 2 usage or config error
+
+`--json` writes one object to stdout. On exit 1 or 2 the object is `{"ok":false,"error":"...","exit":1,"next":"npx mergeseal ..."}`. Run `next`.
+
+## Docs
+
+- [Full contract](https://mergeseal.dev/llms-full.txt): commands, flags, exit codes, the `--json` schema, and the next command
+- [UCAN, Biscuit, and in-toto](docs/ucan-biscuit.md): did:key trust roots, Biscuit facts, and the offline receipt in an in-toto statement
+- [Repository](https://github.com/mergeseal/mergeseal)
+- [Site](https://mergeseal.dev)
+
+## Next command
+
+```
+npx mergeseal init
+```

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>MergeSeal</title>
+		<meta
+			name="description"
+			content="Flags agent PRs that weakened tests or skipped checks."
+		/>
+		<link rel="canonical" href="https://mergeseal.dev/" />
+		<link rel="icon" href="/mergeseal-mark.svg" type="image/svg+xml" />
+		<link rel="stylesheet" href="/styles.css" />
+		<script src="/theme.js"></script>
+	</head>
+	<body>
+		<a class="skip" href="#content">Skip to content</a>
+		<header class="bar">
+			<div class="wrap bar-inner">
+				<a class="brand" href="/">
+					<img
+						class="mark"
+						src="/mergeseal-mark.svg"
+						alt=""
+						width="64"
+						height="64"
+					/>
+					MergeSeal
+				</a>
+				<nav aria-label="Site">
+					<a href="/verify">Verify</a>
+					<a href="/llms.txt">llms.txt</a>
+					<a href="/llms-full.txt">llms-full.txt</a>
+					<a href="https://github.com/mergeseal/mergeseal">GitHub</a>
+					<button id="theme" type="button">Theme</button>
+				</nav>
+			</div>
+		</header>
+		<main id="content">
+			<section class="wrap hero">
+				<p class="kicker">Offline Ed25519 · Apache-2.0</p>
+				<h1>Don't trust the agent's "all tests pass." Verify it.</h1>
+				<p class="keyline">The runner holds the signing key; the agent never sees it.</p>
+				<p class="lede">Flags agent PRs that weakened tests or skipped checks.</p>
+				<p>MergeSeal gives every agent code change a signed receipt: which checks ran, which passed, on exactly which code. Change one line and the seal breaks. Verify offline in under 0.5 ms.</p>
+				<p class="metrics">Signed receipts for agent code changes · <0.5 ms offline verify</p>
+				<table class="trust">
+					<caption>Where the signing key is held</caption>
+					<thead>
+						<tr>
+							<th scope="col">Tier</th>
+							<th scope="col">Runner</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row">Tier 1</th>
+							<td>Developer machine</td>
+						</tr>
+						<tr>
+							<th scope="row">Tier 2</th>
+							<td>Isolated CI runner</td>
+						</tr>
+					</tbody>
+				</table>
+				<p class="actions">
+					<a class="button" href="/verify">Verify a seal</a>
+					<a class="button secondary" href="#quickstart">60-second quickstart</a>
+				</p>
+			</section>
+			<section class="wrap" aria-labelledby="install-title">
+				<h2 id="install-title">Install</h2>
+				<div class="install">
+					<article class="panel">
+						<h3>npm</h3>
+						<pre><code>npx mergeseal init</code></pre>
+						<p>
+							Writes <code>.cursor/rules/mergeseal.mdc</code> and
+							<code>.cursor/skills/mergeseal/SKILL.md</code>. No account, no
+							API key, and no network call. Needs Node.js 22 or newer.
+						</p>
+					</article>
+					<article class="panel">
+						<h3>Cargo</h3>
+						<pre><code>cargo install mergeseal</code></pre>
+						<p>
+							Installs the offline verifier <code>mergeseal-portable</code>.
+							The same check, without Node.
+						</p>
+					</article>
+					<article class="panel wide">
+						<h3>GitHub Action</h3>
+						<p>
+							The action's name is MergeSeal. It runs the offline check and
+							does not upload source. On GitHub the action is
+							<code>mergeseal/mergeseal/.github/actions/coding-gate@v0.1.0</code>.
+							The step reads <code>dist/cli.js</code> from the checkout, so
+							build first.
+						</p>
+						<pre><code>name: MergeSeal
+on: pull_request
+jobs:
+  seal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm run build
+      - uses: ./.github/actions/coding-gate
+        with:
+          warn-only: "true"</code></pre>
+					</article>
+				</div>
+			</section>
+			<section class="wrap" aria-labelledby="hosts-title">
+				<h2 id="hosts-title">Hosts</h2>
+				<p>
+					Cursor, Claude Code, Codex, Windsurf, and a generic CLI each emit
+					one compact seal. The payload is the host's agent id and nothing
+					else.
+				</p>
+				<ul class="badges">
+					<li>Cursor</li>
+					<li>Claude Code</li>
+					<li>Codex</li>
+					<li>Windsurf</li>
+					<li>CLI</li>
+				</ul>
+				<pre><code>npx mergeseal portable hook emit --host cursor|claude-code|codex|windsurf|cli --agent-id ID --issued-at MS --fresh-until MS --expires-at MS --key KEY</code></pre>
+			</section>
+			<section class="wrap" id="quickstart" aria-labelledby="quickstart-title">
+				<h2 id="quickstart-title">60-second quickstart</h2>
+				<p>
+					From a checkout of
+					<a href="https://github.com/mergeseal/mergeseal">github.com/mergeseal</a>.
+					Nothing below opens a socket. Source, prompts, and diffs are not
+					arguments to the command.
+				</p>
+				<pre><code>npm ci
+npm run build
+npx mergeseal native quickstart --json</code></pre>
+				<p>
+					Exit 0, <code>"network": false</code>, and
+					<code>"withinBudget": true</code>. The canonical core plus one seal
+					is at most 192 bytes.
+				</p>
+				<p>
+					The same walk-through is in the repository at
+					<code>spec/quickstart.md</code>. The agent contract is
+					<a href="/llms.txt">/llms.txt</a> and
+					<a href="/llms-full.txt">/llms-full.txt</a>.
+				</p>
+			</section>
+		</main>
+		<footer class="bar">
+			<div class="wrap foot">
+				<p>Copyright 2026 MergeSeal.</p>
+				<p>
+					<a href="https://mergeseal.dev">mergeseal.dev</a>
+					·
+					<a href="https://github.com/mergeseal/mergeseal">github.com/mergeseal</a>
+					· @mergesealdev ·
+					<a href="https://github.com/mergeseal/mergeseal/blob/main/LICENSE">Apache-2.0</a>
+				</p>
+			</div>
+		</footer>
+	</body>
+</html>

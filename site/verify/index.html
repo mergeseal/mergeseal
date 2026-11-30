@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Verify · MergeSeal</title>
+		<meta
+			name="description"
+			content="Verify a MergeSeal seal in the browser. The check is local. The token is not uploaded."
+		/>
+		<link rel="canonical" href="https://mergeseal.dev/verify" />
+		<link rel="icon" href="/mergeseal-mark.svg" type="image/svg+xml" />
+		<link rel="stylesheet" href="/styles.css" />
+		<script src="/theme.js"></script>
+	</head>
+	<body>
+		<a class="skip" href="#content">Skip to content</a>
+		<header class="bar">
+			<div class="wrap bar-inner">
+				<a class="brand" href="/">
+					<img
+						class="mark"
+						src="/mergeseal-mark.svg"
+						alt=""
+						width="64"
+						height="64"
+					/>
+					MergeSeal
+				</a>
+				<nav aria-label="Site">
+					<a href="/verify" aria-current="page">Verify</a>
+					<a href="/llms.txt">llms.txt</a>
+					<a href="/llms-full.txt">llms-full.txt</a>
+					<a href="https://github.com/mergeseal/mergeseal">GitHub</a>
+					<button id="theme" type="button">Theme</button>
+				</nav>
+			</div>
+		</header>
+		<main id="content" class="wrap">
+			<p class="kicker">Local check · mergeseal-wasm</p>
+			<h1>Verify a seal</h1>
+			<p class="lede">
+				Paste a token and a public key, or load the sample. The check runs
+				in this browser. Nothing is uploaded.
+			</p>
+			<div class="layout">
+				<form id="verify-form" class="panel">
+					<label>
+						Token
+						<textarea
+							id="token"
+							rows="8"
+							spellcheck="false"
+							autocomplete="off"
+							required
+						></textarea>
+					</label>
+					<label>
+						Public key
+						<input
+							id="public-key"
+							type="text"
+							spellcheck="false"
+							autocomplete="off"
+							inputmode="text"
+							required
+						/>
+					</label>
+					<label>
+						Now (ms)
+						<input
+							id="now"
+							type="text"
+							spellcheck="false"
+							autocomplete="off"
+							inputmode="numeric"
+							required
+						/>
+					</label>
+					<div class="actions">
+						<button id="load-sample" type="button">Load sample</button>
+						<button id="tamper-byte" type="button" disabled>Tamper 1 byte</button>
+						<button id="verify" type="submit" disabled>Verify</button>
+					</div>
+				</form>
+				<section class="panel" aria-label="Result">
+					<p id="verdict" data-state="idle" aria-live="polite">
+						Waiting for a seal.
+					</p>
+					<dl class="result-grid">
+						<div>
+							<dt>Tier</dt>
+							<dd id="tier"></dd>
+						</div>
+						<div>
+							<dt>Compact length</dt>
+							<dd id="bytes"></dd>
+						</div>
+					</dl>
+					<h2>Checks</h2>
+					<ul id="checks"></ul>
+					<h2>Timestamp</h2>
+					<ul id="timestamp"></ul>
+					<div class="actions">
+						<button id="copy" type="button" disabled>Copy JSON</button>
+						<p id="copy-state"></p>
+					</div>
+					<pre id="json"></pre>
+				</section>
+			</div>
+		</main>
+		<footer class="bar">
+			<div class="wrap foot">
+				<p>
+					<a href="https://mergeseal.dev">mergeseal.dev</a>
+					·
+					<a href="https://github.com/mergeseal/mergeseal">github.com/mergeseal</a>
+					· @mergesealdev ·
+					<a href="https://github.com/mergeseal/mergeseal/blob/main/LICENSE">Apache-2.0</a>
+				</p>
+			</div>
+		</footer>
+		<noscript>Verification runs in this browser and needs JavaScript. It does not contact a server.</noscript>
+		<script type="module" src="/verify/app.js"></script>
+	</body>
+</html>

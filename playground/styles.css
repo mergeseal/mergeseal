@@ -1,0 +1,117 @@
+:root {
+	color: #1c1915;
+	background: #f4efe6;
+	font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+}
+
+body {
+	margin: 0 auto;
+	max-width: 980px;
+	padding: 32px 20px 64px;
+}
+
+header {
+	border-bottom: 1px solid #1c1915;
+	margin-bottom: 24px;
+	padding-bottom: 16px;
+}
+
+h1 {
+	font-size: 40px;
+	font-weight: 500;
+	letter-spacing: -0.03em;
+	margin: 0;
+}
+
+.eyebrow,
+.lede {
+	margin: 8px 0 0;
+}
+
+.eyebrow {
+	font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+	font-size: 12px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+main {
+	display: grid;
+	gap: 20px;
+	grid-template-columns: 1fr 1fr;
+}
+
+.panel {
+	background: #fffaf3;
+	border: 1px solid #1c1915;
+	padding: 16px;
+}
+
+label {
+	display: block;
+	font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+	font-size: 12px;
+	margin: 12px 0;
+}
+
+input,
+select,
+textarea,
+button {
+	font: inherit;
+}
+
+input,
+select,
+textarea {
+	box-sizing: border-box;
+	display: block;
+	margin-top: 6px;
+	width: 100%;
+}
+
+textarea {
+	font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+	font-size: 12px;
+}
+
+.row,
+button {
+	margin-right: 8px;
+	margin-bottom: 8px;
+}
+
+button {
+	background: #1c1915;
+	border: 0;
+	color: #f4efe6;
+	cursor: pointer;
+	font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+	font-size: 12px;
+	padding: 8px 10px;
+}
+
+pre {
+	background: #1c1915;
+	color: #f4efe6;
+	font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+	font-size: 12px;
+	min-height: 8em;
+	overflow: auto;
+	padding: 12px;
+	white-space: pre-wrap;
+}
+
+pre.allow {
+	box-shadow: inset 4px 0 0 #1f6b45;
+}
+
+pre.deny {
+	box-shadow: inset 4px 0 0 #8d2d2d;
+}
+
+@media (max-width: 800px) {
+	main {
+		grid-template-columns: 1fr;
+	}
+}

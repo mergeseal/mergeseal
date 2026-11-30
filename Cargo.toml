@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = ["crates/mergeseal", "crates/mergeseal-wasm"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+authors = ["MergeSeal Contributors"]
+repository = "https://github.com/mergeseal/mergeseal"
+homepage = "https://mergeseal.dev"
+rust-version = "1.83"

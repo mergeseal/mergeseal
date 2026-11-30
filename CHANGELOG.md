@@ -1,0 +1,26 @@
+# Changelog
+
+## Unreleased
+
+- The coding-gate action can set one pull request label from the offline checks: `sealed: tests ran, no test files modified`, `unsealed / tests touched`, or `unsealed`. Create, attach, and delete send the full name, so a comma in the sealed label stays part of that name.
+- `npx mergeseal init` writes the Cursor rule and skill. No account, no API key, no network call.
+- `mergeseal init` installs opt-in local sealing for `--claude-code`, `--cursor`, `--codex`, and `--git-hook`. `--yes` installs the hosts it detects. `--dry-run` writes nothing. `--uninstall` removes only MergeSeal's entries.
+- `mergeseal mcp` is a local stdio JSON-RPC server with `mergeseal_verify`, `mergeseal_inspect`, and `mergeseal_seal`.
+- Bare `mergeseal init` on a terminal still writes the Cursor rule and skill when the prompt is left empty. `--uninstall` removes editor entries and `.mergeseal/git-seal.mjs` when the directory is not a git checkout, and it does not write a git hook. Worktree hooks are installed in the common git dir. Hook scripts keep `MERGESEAL_KEY` in the environment. `mergeseal mcp` flushes stdout before it exits.
+- `llms.txt` and `llms-full.txt` list install, commands, flags, exit codes, the `--json` object, and the next command.
+- `--json` on exit 1 and exit 2 includes `error`, `exit`, and `next`.
+- Text-mode check failures print `mergeseal: <error>` and `next: <command>`.
+- The Rust crates list at most five crates.io keywords.
+- Trust roots and verifiers accept an Ed25519 `did:key:z6Mk...` beside hex.
+- `toBiscuitFacts` writes Datalog facts for a verified result. `gate --biscuit-facts` prints them.
+- `mergeseal export --format in-toto` verifies a compact seal, then prints an in-toto Statement v1.
+
+## 0.1.0 - 2026-11-29
+
+First open-source release of MergeSeal.
+
+- The `mergeseal` command issues and verifies certificates on the machine that holds them.
+- The MergeSeal GitHub Action runs the same offline coding gate.
+- Rust crates `mergeseal` and `mergeseal-wasm` verify the compact Ed25519 seal. The core plus one seal is at most 192 bytes.
+- Verification does not upload source, prompts, diffs, or claim values.
+- Licensed under Apache-2.0.

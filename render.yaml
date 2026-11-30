@@ -1,0 +1,17 @@
+# Offline playground preview. Test demo key only.
+# Applying this Blueprint is a separate step. This repository does not deploy it.
+# Do not put production credentials in DEMO_ACCESS_KEYS.
+services:
+  - type: web
+    name: mergeseal-preview
+    runtime: node
+    region: oregon
+    plan: free
+    buildCommand: npm ci && npm run build && node scripts/build-playground.ts
+    startCommand: node dist/preview/server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DEMO_ACCESS_KEYS
+        value: ac-demo-preview
