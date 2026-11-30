@@ -47,6 +47,8 @@ The root GitHub Action is MergeSeal. `command` is `gate`, `verify`, or `seal`. `
 
 Bitbucket Pipelines runs `integrations/bitbucket/pipe.sh` with `MODE=verify` or `MODE=seal`. See docs/bitbucket-pipelines.md.
 
+OpenCode 2 loads `mergeseal-opencode` from `plugins` in `opencode.json`. OpenCode 1 imports `mergeseal-opencode/v1` from `.opencode/plugins/mergeseal.ts`. Do not put that subpath in `plugins`. The package is `integrations/opencode-plugin/`. It seals commits through a `commit-msg` hook when `MERGESEAL_KEY` is set and does not rewrite the shell command. `OPENCODE_MERGESEAL=0` skips the seal. Keyless CI signing is the GitHub Action.
+
 Exit codes:
 
 - 0 verified

@@ -242,6 +242,8 @@ The Marketplace action is the root `action.yml`. Author is MergeSeal. Branding i
 
 Bitbucket Pipelines uses `integrations/bitbucket/pipe.sh`. `MODE=verify` checks a seal. `MODE=seal` mints one. `OIDC=true` reads `BITBUCKET_STEP_OIDC_TOKEN`. See docs/bitbucket-pipelines.md.
 
+OpenCode 2 loads `integrations/opencode-plugin` (`mergeseal-opencode`) from `plugins` in `opencode.json`. The default export is `{ id, setup }`. OpenCode 1 uses `.opencode/plugins/mergeseal.ts` with `export { default } from "mergeseal-opencode/v1"`. Do not put that subpath in `plugins`; OpenCode reads a slash there as a GitHub repo. `setup` registers `shell` `create.before`, which sets `GIT_CONFIG_COUNT` so Git uses a temp `commit-msg`. The shell command is unchanged. The hook calls `mergeseal portable hook emit` only when `MERGESEAL_KEY` is set. `OPENCODE_MERGESEAL=0` skips the seal. The hook exits 0 when `mergeseal` or the key is missing. Keyless CI signing is the GitHub Action, not this hook.
+
 ## Ecosystem
 
 MergeSeal is the small offline receipt. in-toto and Sigstore are the larger archive. `mergeseal export --format in-toto` verifies the compact seal first and prints one in-toto Statement v1 (`https://mergeseal.dev/receipt/v1`). Exit 0 prints that statement. Exit 1 is a verify failure. Exit 2 is usage. The statement is not a Fulcio certificate, a Rekor entry, or a DSSE envelope. Details are in docs/ucan-biscuit.md.

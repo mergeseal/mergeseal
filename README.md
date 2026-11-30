@@ -183,6 +183,18 @@ Publishing this action to the GitHub Marketplace is a separate maintainer step. 
 
 The step runs `integrations/bitbucket/pipe.sh` in the checkout. It does not pull an image. This repository does not publish `mergeseal/bitbucket-pipe`.
 
+### OpenCode
+
+`integrations/opencode-plugin/` is the `mergeseal-opencode` package. Add it to `opencode.json`:
+
+```json
+{
+	"plugins": ["mergeseal-opencode"]
+}
+```
+
+OpenCode 2 loads that package. OpenCode 1 uses a local `.opencode/plugins/mergeseal.ts` that imports `mergeseal-opencode/v1`. Do not put that subpath in `plugins`. The plugin points Git at a `commit-msg` hook with `GIT_CONFIG_COUNT` and `core.hooksPath`. It does not edit the shell command. The hook needs `MERGESEAL_KEY`. `OPENCODE_MERGESEAL=0` skips the seal. Keyless signing in CI stays on the GitHub Action. Details are in [integrations/opencode-plugin/README.md](integrations/opencode-plugin/README.md). This repository does not publish the package.
+
 ### Cursor, Claude Code, Codex, and Windsurf
 
 Each host shim emits one compact certificate. The payload is the host's agent id and nothing else. A payload that contains code, a prompt, a diff, or a claim value is rejected.
