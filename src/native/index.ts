@@ -15,6 +15,7 @@ export type {
 } from "./cert.js";
 export {
 	acceptReversal,
+	certificateDigest,
 	certificateId,
 	checkDisclosure,
 	claimCommitment,
@@ -41,6 +42,7 @@ export {
 	CERT_ID_BYTES,
 	COMMITMENT_BYTES,
 	CORE_PLUS_SEAL_BUDGET,
+	DIGEST_BYTES,
 	DST_CERT_ID,
 	DST_ED25519,
 	KID_BYTES,
@@ -54,13 +56,14 @@ export {
 	SUBJECT_BYTES,
 } from "./domain.js";
 export type {
+	AsOf,
 	CheckAction,
 	CheckOptions,
 	CheckResult,
 	LookupAnswer,
 	NativeState,
 } from "./hook.js";
-export { checkCertificate } from "./hook.js";
+export { checkCertificate, freshnessClock } from "./hook.js";
 export { lookupStatus, openStatusRegistry } from "./http.js";
 export type { LookupStatus, PublicLookup, PublicUndo } from "./lookup.js";
 export { publicLookupJson, readPublicLookup } from "./lookup.js";

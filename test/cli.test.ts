@@ -375,4 +375,22 @@ describe("mergeseal CLI", () => {
 		assert.equal(pinned.status, 0);
 		assert.equal(pinned.body.state, "revoked");
 	});
+
+	it("accepts a bare --as-of-issuance flag", () => {
+		const result = run([
+			"portable",
+			"verify",
+			"ac1.not-a-seal",
+			"--now",
+			"1",
+			"--public-key",
+			"aa",
+			"--as-of-issuance",
+		]);
+		assert.equal(
+			result.stderr.includes("missing value for --as-of-issuance"),
+			false,
+		);
+		assert.notEqual(result.status, 0);
+	});
 });

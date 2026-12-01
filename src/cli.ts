@@ -101,10 +101,11 @@ const HELP = `mergeseal <command> [options]
              --allow GLOB --max-files N --max-lines N --test-command CMD
              --fresh-window MS [--protect GLOB] [--human-key KEY]
              [--lint-command CMD] [--typecheck-command CMD]
-             [--package GLOB] [--verify-tests]
+             [--package GLOB] [--test-path GLOB] [--verify-tests]
              [--issuer-signer-command CMD --issuer-signer-mode external|ci|keychain]
   hook install|run|stamp|guard [--agent-touched]
   gate       [--rev REV] [--base REV] [--token ACG] [--warn-only] [--now MS]
+             [--as-of-issuance]
              [--verify-tests] [--trust-root FILE] [--biscuit-facts]
              prints one pass or fail line per check
   registry serve --trust-root FILE [--port N]
@@ -114,12 +115,12 @@ const HELP = `mergeseal <command> [options]
   native quickstart
   native issue --subject-hex --issued-at --fresh-until --expires-at
              [--tier N] [--caps N] [--key PRIVATE] [--kid HEX] [--cover N]
-  native verify TOKEN [--now MS] [--warn-only] [--fail-closed] [--require-seal]
+  native verify TOKEN [--now MS] [--as-of-issuance] [--warn-only] [--fail-closed] [--require-seal]
              [--registry URL] [--public-key KEY] [--action use|cancel|closeout]
   native stacks --file REGISTRY --subject-hex --now MS --window MS --stack ID
              [--enable-multi-stack] [--decay one-step|per-window]
              [--opted-out unrated|omit]
-  portable verify TOKEN --now MS --public-key HEX
+  portable verify TOKEN --now MS --public-key HEX [--as-of-issuance]
   portable trailer write --message-file FILE --token TOKEN
   portable trailer read (--message-file FILE | --repo DIR --rev REV)
   portable hook emit --host cursor|claude-code|codex|windsurf|cli
@@ -1071,6 +1072,7 @@ function parseArgv(argv: string[]): {
 		"require-seal",
 		"enable-multi-stack",
 		"verify-tests",
+		"as-of-issuance",
 		"biscuit-facts",
 		"secrets-clean",
 		"human-cosigned",

@@ -6,7 +6,7 @@ The runner holds the signing key; the agent never sees it.
 
 Flags agent PRs that weakened tests or skipped checks.
 
-MergeSeal gives every agent code change a signed receipt: which checks ran, which passed, on exactly which code. Change one line and the seal breaks. Verify offline in under 0.5 ms.
+The coding-gate bundle records which checks ran and which passed, on exactly which code. The compact seal does not state which checks passed. `caps_bits` has no assigned meaning. Existing seals carry 0 or 1, and the field is reserved until v1.0. Change one line and the seal breaks. Verify offline in under 0.5 ms.
 
 Signed receipts for agent code changes · <0.5 ms offline verify
 
@@ -45,10 +45,12 @@ With `--json`, exit 1 and exit 2 print one object with `ok`, `error`, `exit`, an
 - [docs/github-action.md](docs/github-action.md)
 - [docs/bitbucket-pipelines.md](docs/bitbucket-pipelines.md)
 - [docs/ucan-biscuit.md](docs/ucan-biscuit.md)
+- [docs/registries.md](docs/registries.md)
+- [docs/what-a-pass-proves.md](docs/what-a-pass-proves.md)
 
 The core plus one seal is at most 192 bytes. Nothing in that check uploads source, prompts, diffs, or claim values.
 
-The normative rules are in [spec/v0.2/SPEC.md](spec/v0.2/SPEC.md), [spec/v1.md](spec/v1.md), [spec/v1.1.md](spec/v1.1.md), [spec/native.md](spec/native.md), [spec/portable.md](spec/portable.md), and [spec/coding-gate.md](spec/coding-gate.md).
+The normative rules are in [spec/v0.2/SPEC.md](spec/v0.2/SPEC.md), [spec/v1.md](spec/v1.md) (frozen legacy JSON), [spec/v1.1.md](spec/v1.1.md), [spec/native.md](spec/native.md), [spec/portable.md](spec/portable.md), and [spec/coding-gate.md](spec/coding-gate.md). Assigned code points are indexed in [docs/registries.md](docs/registries.md).
 
 ## Preview in 60 seconds
 
@@ -113,7 +115,7 @@ Exit 0 is verified, exit 1 is a policy or verify failure, and exit 2 is a usage 
 
 ### GitHub Action
 
-The Marketplace action is the root `action.yml`. Its name is MergeSeal, the author is MergeSeal, and the branding is a green shield. It runs on the runner. It does not upload source, prompts, diffs, or claim values. An external repository uses `mergeseal/mergeseal@v0.3.0` after checkout and Node.js 22. It does not need a local `dist/cli.js`. The full input list is in [docs/github-action.md](docs/github-action.md).
+The Marketplace action is the root `action.yml`. Its name is MergeSeal, the author is MergeSeal, and the branding is a green shield. It runs on the runner. It does not upload source, prompts, diffs, or claim values. An external repository uses `mergeseal/mergeseal@v0.4.0` after checkout and Node.js 22. It does not need a local `dist/cli.js`. The full input list is in [docs/github-action.md](docs/github-action.md).
 
 `command` is `gate`, `verify`, or `seal`. `enforce: "true"` fails the job when the check fails. `enforce: "false"` prints the failure and exits 0. `warn-only: "true"` is that same non-enforcing path, and it cannot be combined with `enforce: "true"`.
 
@@ -132,13 +134,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - uses: mergeseal/mergeseal@v0.3.0
+      - uses: mergeseal/mergeseal@v0.4.0
         with:
           command: gate
           enforce: "true"
 ```
 
-Set `hold: "true"` to label and draft an uncertified pull request until a receipt is attached. `label: "true"` applies the status label and does not draft. That path runs `mergeseal/mergeseal/.github/actions/coding-gate@v0.3.0` and needs `pull-requests: write`. It uses the same CLI resolution as the root action and does not need a local `dist/cli.js`. Keyless signing adds `id-token: write` and `keyless: "true"`.
+Set `hold: "true"` to label and draft an uncertified pull request until a receipt is attached. `label: "true"` applies the status label and does not draft. That path runs `mergeseal/mergeseal/.github/actions/coding-gate@v0.4.0` and needs `pull-requests: write`. It uses the same CLI resolution as the root action and does not need a local `dist/cli.js`. Keyless signing adds `id-token: write` and `keyless: "true"`.
 
 ```yaml
 permissions:
@@ -152,7 +154,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - uses: mergeseal/mergeseal@v0.3.0
+      - uses: mergeseal/mergeseal@v0.4.0
         with:
           command: gate
           enforce: "true"
@@ -226,7 +228,7 @@ That builds `mergeseal-portable` and the `mergeseal-wasm` module, then checks th
 import { compose, generateKeyPair, issue, verify } from "mergeseal/v1";
 ```
 
-`issue` runs a held-out suite and returns an Ed25519-signed certificate. `verify` fails closed on a bad signature, a tampered payload, expiry, staleness, and a timestamp downgrade. `compose` signs a two-agent swarm certificate: capabilities are the intersection, the evidence score is the minimum, and freshness and expiry are the older issuance and the earlier expiry.
+`mergeseal/v1` is the frozen legacy JSON certificate. New certificates use `mergeseal/v1.1`. `issue` runs a held-out suite and returns an Ed25519-signed certificate. `verify` fails closed on a bad signature, a tampered payload, expiry, staleness, and a timestamp downgrade. `compose` signs a two-agent swarm certificate: capabilities are the intersection, the evidence score is the minimum, and freshness and expiry are the older issuance and the earlier expiry.
 
 ```ts
 import {
@@ -241,7 +243,7 @@ import {
 
 v1.1 certificates are `ac1.` tokens: unpadded base64url of deterministic CBOR. The HTTP header names on that surface are `agent-certificate`, `agent-proof`, and `agent-action`. Those names are the wire format.
 
-`mergeseal/native` is the compact certificate. `mergeseal/portable` keeps that core plus one seal, at most 192 bytes. `Agent-Certificate-Portable:` is the commit trailer for the compact token. The coding gate keeps `Agent-Certificate:` for its bundle. Both trailers can sit on one commit. Do not rename them: existing seals and commits use those keys.
+`mergeseal/native` is the compact certificate. Its flat claim opening (`aco.`, map key `5`) is deprecated. New claims use the v1.1 Merkle `claims_root`. `mergeseal/portable` keeps that core plus one seal, at most 192 bytes. `Agent-Certificate-Portable:` is the commit trailer for the compact token. The coding gate keeps `Agent-Certificate:` for its bundle. Both trailers can sit on one commit. Do not rename them: existing seals and commits use those keys.
 
 `mergeseal/coding` is the offline policy, hook, and merge gate. `mergeseal policy sign` writes an `acp.` policy. `mergeseal hook run` mints an `acg.` bundle only after the configured command exits 0. `mergeseal gate` recomputes a canonical fingerprint of the changed files, so the same patch still verifies after a squash or rebase.
 

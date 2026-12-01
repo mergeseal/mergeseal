@@ -1,6 +1,6 @@
 {
 	"name": "mergeseal",
-	"version": "0.3.0",
+	"version": "0.4.0",
 	"description": "Flags agent PRs that weakened tests or skipped checks.",
 	"license": "Apache-2.0",
 	"author": "MergeSeal Contributors",

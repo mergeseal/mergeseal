@@ -68,6 +68,7 @@ function verifyCommand(
 	const keys = new Map([[toHex(publicKey), publicKey]]);
 	const result = checkCertificate(token, {
 		nowMs: now,
+		...(flags.has("as-of-issuance") ? { asOf: "issuance" as const } : {}),
 		requireSeal: true,
 		keys,
 		lookup: { status: "offline" },

@@ -10,6 +10,7 @@ export const CORE_PLUS_SEAL_BUDGET = 192;
 export const MAX_CERT_BYTES = 4096;
 export const SUBJECT_BYTES = 32;
 export const CERT_ID_BYTES = 16;
+export const DIGEST_BYTES = 32;
 export const KID_BYTES = 32;
 export const SEAL_BYTES = 64;
 export const SALT_BYTES = 16;

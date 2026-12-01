@@ -95,7 +95,7 @@ export function runHook(options: HookRunOptions): HookResult {
 		return { ok: false, reason: "deps" };
 	}
 	if (
-		testFilesBit(before.files) === 1 &&
+		testFilesBit(before.files, policy.policy.testPaths) === 1 &&
 		!humanAccepted(policy, options.humanPrivateKey)
 	) {
 		clearPending(options.repo);

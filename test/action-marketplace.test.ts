@@ -197,7 +197,7 @@ describe("GitHub Marketplace action", () => {
 		assert.match(asString(hold.if, "if"), /inputs\.command == 'gate'/);
 		assert.equal(
 			asString(hold.uses, "uses"),
-			"mergeseal/mergeseal/.github/actions/coding-gate@v0.3.0",
+			"mergeseal/mergeseal/.github/actions/coding-gate@v0.4.0",
 		);
 		const withInputs = asMap(hold.with, "with");
 		assert.match(
@@ -224,8 +224,8 @@ describe("GitHub Marketplace action", () => {
 		assert.match(guide, /author is MergeSeal/);
 		assert.match(guide, /shield/);
 		assert.match(readme, /integrations\/bitbucket\/pipe\.sh/);
-		assert.match(readme, /uses: mergeseal\/mergeseal@v0\.3\.0/);
-		assert.match(guide, /uses: mergeseal\/mergeseal@v0\.3\.0/);
+		assert.match(readme, /uses: mergeseal\/mergeseal@v0\.4\.0/);
+		assert.match(guide, /uses: mergeseal\/mergeseal@v0\.4\.0/);
 		assert.match(readme, /node-version: "22"/);
 		assert.match(guide, /actions\/checkout@v4/);
 	});
@@ -532,7 +532,7 @@ describe("GitHub Action entrypoint", () => {
 		assert.equal(existsSync(join(dir, "dist/cli.js")), false);
 	});
 
-	it("falls back to npx mergeseal@0.3.0 when no CLI is installed", () => {
+	it("falls back to npx mergeseal@0.4.0 when no CLI is installed", () => {
 		const dir = mkdtempSync(join(tmpdir(), "mergeseal-npx-"));
 		writeNode(dir);
 		const log = join(dir, "npx-argv");
@@ -562,7 +562,7 @@ describe("GitHub Action entrypoint", () => {
 			.filter((part) => part.length > 0);
 		assert.deepEqual(argv, [
 			"--yes",
-			"mergeseal@0.3.0",
+			"mergeseal@0.4.0",
 			"gate",
 			"--rev=HEAD",
 			"--json",
@@ -579,7 +579,7 @@ describe("GitHub Action entrypoint", () => {
 			"$GITHUB_ACTION_PATH/../../../dist/cli.js",
 			"/opt/mergeseal/dist/cli.js",
 			"command -v mergeseal",
-			"npx --yes mergeseal@0.3.0",
+			"npx --yes mergeseal@0.4.0",
 		];
 		let at = -1;
 		for (const marker of markers) {

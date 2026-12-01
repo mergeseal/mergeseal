@@ -18,12 +18,12 @@ import { ingestStatus, type Registry, type StatusRow } from "./registry.js";
 const BODY_LIMIT = 4096;
 const LOOKUP_LIMIT = 16384;
 
-function statusLookupUrl(baseUrl: string, id: Uint8Array): URL {
+function statusLookupUrl(baseUrl: string, key: Uint8Array): URL {
 	const base = new URL(baseUrl);
 	if (!base.pathname.endsWith("/")) {
 		base.pathname = `${base.pathname}/`;
 	}
-	return new URL(`v1/status/${toHex(id)}`, base);
+	return new URL(`v1/status/${toHex(key)}`, base);
 }
 
 export async function lookupStatus(
@@ -137,6 +137,16 @@ async function handle(
 			return;
 		}
 		if (request.method === "GET") {
+			const byDigest = /^\/v1\/status\/([0-9a-f]{64})$/.exec(url.pathname);
+			if (byDigest !== null) {
+				const row = registry.readStatusByDigest(fromHex(byDigest[1] ?? ""));
+				if (row === undefined) {
+					send(response, 404, { ok: false, error: "miss" });
+					return;
+				}
+				send(response, 200, statusJson(row, true));
+				return;
+			}
 			const match = /^\/v1\/status\/([0-9a-f]{32})$/.exec(url.pathname);
 			if (match === null) {
 				send(response, 404, { ok: false, error: "miss" });
@@ -147,7 +157,7 @@ async function handle(
 				send(response, 404, { ok: false, error: "miss" });
 				return;
 			}
-			send(response, 200, statusJson(row));
+			send(response, 200, statusJson(row, false));
 			return;
 		}
 		if (request.method === "PUT" && url.pathname === "/v1/status") {
@@ -159,7 +169,8 @@ async function handle(
 				send(response, 400, { ok: false, error: "invalid" });
 				return;
 			}
-			send(response, 200, statusJson(registry.submitStatus(payload)));
+			const stored = registry.submitStatus(payload);
+			send(response, 200, statusJson(stored, stored.digest !== undefined));
 			return;
 		}
 		send(response, 404, { ok: false, error: "miss" });
@@ -176,9 +187,15 @@ async function handle(
 	}
 }
 
-function statusJson(row: StatusRow): Record<string, unknown> {
+function statusJson(
+	row: StatusRow,
+	includeDigest: boolean,
+): Record<string, unknown> {
 	return {
 		id: toHex(row.id),
+		...(includeDigest && row.digest !== undefined
+			? { digest: toHex(row.digest) }
+			: {}),
 		subject: toHex(row.subject),
 		issuedAtMs: row.issuedAtMs.toString(),
 		freshnessPinMs: row.freshnessPinMs.toString(),

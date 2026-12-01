@@ -6,7 +6,10 @@ use std::env;
 use std::io::{self, Read, Write};
 use std::process::ExitCode;
 
-use mergeseal::{compact_passes, parse_verifier_key, verify_compact, verify_compact_line};
+use mergeseal::{
+    compact_passes, parse_verifier_key, verify_compact, verify_compact_as_of_issuance,
+    verify_compact_line,
+};
 
 fn main() -> ExitCode {
     let mut args = env::args().skip(1);
@@ -43,7 +46,12 @@ fn verify(args: Vec<String>) -> ExitCode {
         );
         return ExitCode::from(2);
     };
-    let status = verify_compact(token, now_ms, &public_key);
+    let as_of = args.iter().any(|arg| arg == "--as-of-issuance");
+    let status = if as_of {
+        verify_compact_as_of_issuance(token, &public_key)
+    } else {
+        verify_compact(token, now_ms, &public_key)
+    };
     if compact_passes(status) {
         let _ = writeln!(io::stdout(), "ok {status}");
         ExitCode::SUCCESS
@@ -83,6 +91,9 @@ fn positional(args: &[String]) -> Option<&str> {
             skip_value = false;
             continue;
         }
+        if arg == "--as-of-issuance" {
+            continue;
+        }
         if arg == "--token" || arg == "--now" || arg == "--public-key" {
             skip_value = true;
             continue;
@@ -102,7 +113,7 @@ fn parse_u64(text: &str) -> Option<u64> {
 }
 
 fn help() -> &'static str {
-    "mergeseal-portable verify --token TOKEN --now MS --public-key KEY\nmergeseal-portable status < lines of: TOKEN NOW KEY\nKEY is 32-byte hex or did:key:z6Mk..."
+    "mergeseal-portable verify --token TOKEN --now MS --public-key KEY [--as-of-issuance]\nmergeseal-portable status < lines of: TOKEN NOW KEY\nKEY is 32-byte hex or did:key:z6Mk...\n--as-of-issuance checks freshness at issued_at_ms. --now is still required."
 }
 
 #[cfg(test)]

@@ -123,13 +123,13 @@ Keys 5 and 6 MUST be absent. They would carry claim openings or an undo record, 
 
 The core map:
 
-| Key | Value                                                                          |
-| --- | ------------------------------------------------------------------------------ |
-| 1   | `issued_at_ms`, unsigned integer, Unix milliseconds                            |
-| 2   | `fresh_until_ms`                                                               |
-| 3   | `expires_at_ms`                                                                |
-| 4   | `tier`, integer 0 through 7. 1 is a developer machine. 2 is an isolated runner |
-| 5   | `caps_bits`, unsigned integer                                                  |
+| Key | Value                                                                                                                                        |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `issued_at_ms`, unsigned integer, Unix milliseconds                                                                                          |
+| 2   | `fresh_until_ms`                                                                                                                             |
+| 3   | `expires_at_ms`                                                                                                                              |
+| 4   | `tier`, integer 0 through 7. 1 is a developer machine. 2 is an isolated runner                                                               |
+| 5   | `caps_bits`, unsigned integer. No assigned meaning. Existing seals carry 0 or 1. Reserved until v1.0. It does not state which checks passed. |
 
 The times MUST satisfy `issued_at_ms <= fresh_until_ms <= expires_at_ms` and `issued_at_ms < expires_at_ms`. Millisecond values above 2^32-1 are encoded as 8-byte CBOR unsigned integers.
 

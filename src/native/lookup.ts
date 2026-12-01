@@ -4,7 +4,7 @@
  */
 
 import { fromHex, toHex } from "../v1_1/bytes.js";
-import { parseNativeToken } from "./cert.js";
+import { certificateDigest, parseNativeToken } from "./cert.js";
 import { assertNever, CERT_ID_BYTES } from "./domain.js";
 import type { Registry, StatusRow } from "./registry.js";
 
@@ -31,11 +31,11 @@ export function readPublicLookup(
 	registry: Registry,
 	query: string,
 ): PublicLookup {
-	const id = idFromQuery(query.trim());
-	if (id === undefined) {
+	const found = lookupQuery(registry, query.trim());
+	if (found === undefined) {
 		return { id: "", status: "unknown", undo: null, freshnessPin: null };
 	}
-	return present(toHex(id), registry.readStatus(id));
+	return present(toHex(found.id), found.row);
 }
 
 export function publicLookupJson(view: PublicLookup): Record<string, unknown> {
@@ -154,6 +154,34 @@ function undoOf(row: StatusRow): PublicUndo | null {
 		default:
 			return assertNever(row.undo.reason);
 	}
+}
+
+function lookupQuery(
+	registry: Registry,
+	query: string,
+): { id: Uint8Array; row: StatusRow | undefined } | undefined {
+	if (/^[0-9a-fA-F]{64}$/.test(query)) {
+		const digest = fromHex(query.toLowerCase());
+		return {
+			id: digest.subarray(0, CERT_ID_BYTES),
+			row: registry.readStatusByDigest(digest),
+		};
+	}
+	if (query.startsWith("ac1.")) {
+		const parsed = parseNativeToken(query);
+		if (parsed === undefined || parsed.id.length !== CERT_ID_BYTES) {
+			return undefined;
+		}
+		return {
+			id: parsed.id,
+			row: registry.readStatusByDigest(certificateDigest(parsed.bytes)),
+		};
+	}
+	const id = idFromQuery(query);
+	if (id === undefined) {
+		return undefined;
+	}
+	return { id, row: registry.readStatus(id) };
 }
 
 function idFromQuery(query: string): Uint8Array | undefined {

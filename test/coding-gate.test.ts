@@ -178,7 +178,9 @@ describe("coding gate", () => {
 			freshWindowMs: WINDOW,
 			humanKeys: [],
 		});
-		assert.ok(openPolicy(policy.token, issuers));
+		const opened = openPolicy(policy.token, issuers);
+		assert.ok(opened);
+		assert.deepEqual(opened?.policy.testPaths, []);
 		stage(repo, "src/a.txt", "hello\n");
 		const hooked = runHook({
 			repo,
@@ -213,6 +215,14 @@ describe("coding gate", () => {
 		});
 		assert.equal(stale.ok, false);
 		assert.equal(stale.reason, "stale");
+		const audited = runGate({
+			repo,
+			issuers,
+			rev: "HEAD",
+			nowMs: NOW + WINDOW,
+			asOf: "issuance",
+		});
+		assert.equal(audited.ok, true, audited.reason);
 
 		const missing = runGate({ repo, issuers, rev: base, nowMs: NOW });
 		assert.equal(missing.reason, "missing");
@@ -1129,7 +1139,7 @@ describe("coding gate", () => {
 		assert.equal(existsSync(join(consumer, "dist/cli.js")), false);
 	});
 
-	it("falls back to npx mergeseal@0.3.0 when no CLI file exists", () => {
+	it("falls back to npx mergeseal@0.4.0 when no CLI file exists", () => {
 		const script =
 			runScripts(
 				readFileSync(
@@ -1173,7 +1183,7 @@ describe("coding gate", () => {
 		});
 		assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
 		const argv = readFileSync(argvFile, "utf8").split("\0").filter(Boolean);
-		assert.deepEqual(argv.slice(0, 3), ["--yes", "mergeseal@0.3.0", "gate"]);
+		assert.deepEqual(argv.slice(0, 3), ["--yes", "mergeseal@0.4.0", "gate"]);
 		assert.equal(existsSync(join(consumer, "dist/cli.js")), false);
 		assert.equal(existsSync(join(layout.root, "dist/cli.js")), false);
 	});
@@ -2593,6 +2603,73 @@ describe("coding gate", () => {
 		assert.equal(flagged.checks.tests, "fail");
 	});
 
+	it("keeps an old receipt passing and flags only the policy's extra test paths", () => {
+		const repo = initRepo();
+		const issuer = generateKeyPair();
+		const agent = generateKeyPair();
+		const issuers = [
+			{
+				issuerId: "local",
+				keys: [{ kid: "ed-1", publicKey: issuer.publicKeyBytes }],
+			},
+		];
+		const oldPolicy = signPolicy({
+			policyId: "repo",
+			issuerId: "local",
+			issuerKeyId: "ed-1",
+			issuerPrivateKey: issuer.privateKey,
+			allowedPaths: ["**"],
+			protectedPaths: [],
+			maxFiles: 10,
+			maxLines: 100,
+			testCommand: "true",
+			freshWindowMs: WINDOW,
+			humanKeys: [],
+		});
+		assert.deepEqual(
+			openPolicy(oldPolicy.token, issuers)?.policy.testPaths,
+			[],
+		);
+		stage(repo, "src/a.txt", "hello\n");
+		const hooked = runHook({
+			repo,
+			policyToken: oldPolicy.token,
+			issuers,
+			issuerPrivateKey: issuer.privateKey,
+			agentPrivateKey: agent.privateKey,
+			nowMs: NOW,
+		});
+		assert.equal(hooked.ok, true, hooked.reason);
+		commitStaged(repo, "old receipt");
+		const pass = runGate({ repo, issuers, rev: "HEAD", nowMs: NOW });
+		assert.equal(pass.ok, true, pass.reason);
+
+		const extra = signPolicy({
+			policyId: "extra",
+			issuerId: "local",
+			issuerKeyId: "ed-1",
+			issuerPrivateKey: issuer.privateKey,
+			allowedPaths: ["**"],
+			protectedPaths: [],
+			maxFiles: 10,
+			maxLines: 100,
+			testCommand: "true",
+			freshWindowMs: WINDOW,
+			humanKeys: [],
+			testPaths: ["notes.txt"],
+		});
+		stage(repo, "notes.txt", "note\n");
+		const flagged = runHook({
+			repo,
+			policyToken: extra.token,
+			issuers,
+			issuerPrivateKey: issuer.privateKey,
+			agentPrivateKey: agent.privateKey,
+			nowMs: NOW,
+		});
+		assert.equal(flagged.reason, "test_files");
+	});
+
 	it("flags a test-file edit when the count does not change", () => {
 		assert.equal(testFilesBit(["src/app.ts", "README"]), 0);
 		assert.equal(testFilesBit(["src/a.test.ts"]), 1);
@@ -2603,6 +2680,9 @@ describe("coding gate", () => {
 		assert.equal(testFilesBit(["src/__tests__/a.ts"]), 1);
 		assert.equal(testFilesBit(["src/latest.ts"]), 0);
 		assert.equal(testFilesBit(["contest/a.ts"]), 0);
+		assert.equal(testFilesBit(["notes/a.txt"]), 0);
+		assert.equal(testFilesBit(["notes/a.txt"], ["notes/*"]), 1);
+		assert.equal(testFilesBit(["src/a.test.ts"], ["notes/*"]), 1);
 
 		const repo = initRepo();
 		const issuer = generateKeyPair();

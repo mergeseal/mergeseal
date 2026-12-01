@@ -22,7 +22,7 @@ Policy body keys `0` through `10` are required:
 | 9   | `issuer_key_id`                            |
 | 10  | human Ed25519 keys, 32 bytes each, sorted  |
 
-`*` matches inside one path segment. `**` matches across segments. A protected glob requires one of the human keys. Keys `11` and `12` are optional. They name the lint command and the type-check command. When they are absent, those commands come from `package.json`. Key `13` is optional. When it is `1`, the merge gate re-runs the test command instead of trusting the recorded exit code. Key `14` is optional. It is the sorted list of package path globs. Each glob is one package receipt.
+`*` matches inside one path segment. `**` matches across segments. A protected glob requires one of the human keys. Keys `11` and `12` are optional. They name the lint command and the type-check command. When they are absent, those commands come from `package.json`. Key `13` is optional. When it is `1`, the merge gate re-runs the test command instead of trusting the recorded exit code. Key `14` is optional. It is the sorted list of package path globs. Each glob is one package receipt. Key `15` is optional. It is a sorted list of extra test-path globs. Those globs are added to the fixed test-file list. When the key is absent, only the fixed list applies, and an older receipt still matches.
 
 ## Bundle
 

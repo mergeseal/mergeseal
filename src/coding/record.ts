@@ -139,7 +139,10 @@ export function sealBundle(input: SealInput): string {
 	}
 	const testCount = countOf(input.testCount);
 	const deps = dependencyBit(input.work.files);
-	const testFiles = testFilesBit(input.work.files);
+	const testFiles = testFilesBit(
+		input.work.files,
+		input.policy.policy.testPaths,
+	);
 	const packagePattern = packageOf(input);
 	const signer = signerOf(input);
 	const agent = input.agentTouched === true ? 1 : 0;

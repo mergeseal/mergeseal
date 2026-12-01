@@ -1,6 +1,6 @@
 # UCAN, Biscuit, and Macaroons
 
-UCAN, Biscuit, and Macaroons say what is allowed. MergeSeal says which checks passed on this diff. MergeSeal does not replace those tokens. The compact seal stays at most 192 bytes. Nothing here opens a network connection.
+UCAN, Biscuit, and Macaroons say what is allowed. The coding-gate bundle says which checks passed on this diff. The compact seal does not. `caps_bits` has no assigned meaning, existing seals carry 0 or 1, and the field is reserved until v1.0. MergeSeal does not replace those tokens. The compact seal stays at most 192 bytes. Nothing here opens a network connection.
 
 ## did:key trust root
 

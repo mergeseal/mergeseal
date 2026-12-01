@@ -109,10 +109,21 @@ export type IssuedNative = {
 const U64 = 2n ** 64n;
 const COVER_KEYS = new Set([1, 2, 3, 5, 6]);
 
-export function certificateId(bytes: Uint8Array): Uint8Array {
-	return sha256([DST_CERT_ID, bytes]).slice(0, CERT_ID_BYTES);
+export function certificateDigest(bytes: Uint8Array): Uint8Array {
+	return sha256([DST_CERT_ID, bytes]);
 }
 
+export function certificateId(bytes: Uint8Array): Uint8Array {
+	return certificateDigest(bytes).slice(0, CERT_ID_BYTES);
+}
+
+/**
+ * Salted flat commitment for native map key 5.
+ *
+ * @deprecated Native flat commitments are deprecated and reserved.
+ * They are removed at v1.0. New claims use the v1.1 Merkle `claims_root`
+ * with a 32-byte salt. This function stays so an old opening still parses.
+ */
 export function claimCommitment(salt: Uint8Array, value: Cbor): Uint8Array {
 	if (salt.length !== SALT_BYTES) {
 		throw new NativeError("invalid", "salt must be 16 bytes");
@@ -307,10 +318,24 @@ export function encodeOpen(open: Open): Uint8Array {
 	);
 }
 
+/**
+ * `aco.` token for one deprecated flat-commitment opening.
+ *
+ * @deprecated Native flat commitments are deprecated and reserved.
+ * They are removed at v1.0. New claims use the v1.1 Merkle `claims_root`
+ * with a 32-byte salt.
+ */
 export function openToken(open: Open): string {
 	return `aco.${base64UrlEncode(encodeOpen(open))}`;
 }
 
+/**
+ * Parses one deprecated `aco.` opening.
+ *
+ * @deprecated Native flat commitments are deprecated and reserved.
+ * They are removed at v1.0. New claims use the v1.1 Merkle `claims_root`
+ * with a 32-byte salt. This function stays so an old opening still parses.
+ */
 export function parseOpenToken(token: string): Open | undefined {
 	if (!token.startsWith("aco.")) {
 		return undefined;
@@ -341,6 +366,13 @@ export function parseOpenToken(token: string): Open | undefined {
 	}
 }
 
+/**
+ * Compares one deprecated `aco.` opening to map key 5.
+ *
+ * @deprecated Native flat commitments are deprecated and reserved.
+ * They are removed at v1.0. New claims use the v1.1 Merkle `claims_root`
+ * with a 32-byte salt. This function stays so an old opening still parses.
+ */
 export function checkDisclosure(
 	cert: NativeCert,
 	open: Open,

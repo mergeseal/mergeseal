@@ -48,6 +48,9 @@ export function pinRegistry(registry: Registry, trust: TrustRoot): Registry {
 		readStatus(id) {
 			return registry.readStatus(id);
 		},
+		readStatusByDigest(digest) {
+			return registry.readStatusByDigest(digest);
+		},
 		submitSuite(payload: unknown) {
 			return registry.submitSuite(payload);
 		},

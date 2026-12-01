@@ -6,28 +6,32 @@ Wire version is the integer `2`. A token is still `ac1.` plus unpadded base64url
 
 ## Map
 
-| Key | Field                                  |
-| --- | -------------------------------------- |
-| 1   | version `2`                            |
-| 2   | subject, 32 bytes                      |
-| 3   | core                                   |
-| 4   | seals, omitted when absent             |
-| 5   | claim commitments, omitted when absent |
-| 6   | undo, omitted when absent              |
+| Key | Field                                                           |
+| --- | --------------------------------------------------------------- |
+| 1   | version `2`                                                     |
+| 2   | subject, 32 bytes                                               |
+| 3   | core                                                            |
+| 4   | seals, omitted when absent                                      |
+| 5   | claim commitments, deprecated and reserved, omitted when absent |
+| 6   | undo, omitted when absent                                       |
 
-Core keys are `issued_at_ms`, `fresh_until_ms`, `expires_at_ms`, `tier` (`0..7`, default `0`), and `caps_bits`. Times are integers. `issued_at_ms <= fresh_until_ms <= expires_at_ms` and `issued_at_ms < expires_at_ms`. One certificate is at most 4096 bytes.
+Core keys are `issued_at_ms`, `fresh_until_ms`, `expires_at_ms`, `tier` (`0..7`, default `0`), and `caps_bits`. `caps_bits` has no assigned meaning and does not state which checks passed. Existing seals carry `0` or `1`. The field is reserved until v1.0. Times are integers. `issued_at_ms <= fresh_until_ms <= expires_at_ms` and `issued_at_ms < expires_at_ms`. One certificate is at most 4096 bytes.
 
-`cert_id` is the first 16 bytes of `SHA-256(agent-cert:native:id\0 || canonical_cbor(cert))`.
+`cert_id` is the first 16 bytes of `SHA-256(agent-cert:native:id\0 || canonical_cbor(cert))`. That 16-byte value stays on the certificate. A new status lookup uses the full 32-byte digest. A stored row that has no digest still resolves when it is the only row for that 16-byte id. Two rows that share the id do not share status.
 
 ## Seals
 
 A seal is Ed25519 (`alg = 1`). `kid` is 32 bytes and `sig` is 64 bytes. `covers` names the map keys the signature protects. Signing bytes are `agent-cert:native:ed25519\0 || canonical_cbor(covered keys)`. A seal cannot cover key `4`. A seal over a missing key is invalid. Absent seals are a clear statement. A trust check asks for a seal that covers keys `2` and `3`.
 
-The reference certificate (one seal, no claims, no undo, timestamps that fit in nine-byte integers, a one-byte cap bit) is at most **192** canonical bytes. `referenceCorePlusSeal` throws if it is larger. Claims, extra seals, and undo sit outside that budget. One claim commitment adds at most 40 bytes.
+The reference certificate (one seal, no claims, no undo, timestamps that fit in nine-byte integers, `caps_bits` equal to `1`) is at most **192** canonical bytes. `referenceCorePlusSeal` throws if it is larger. Claims, extra seals, and undo sit outside that budget. One claim commitment adds at most 40 bytes.
 
 ## Claims and undo
 
-A claim commitment is `SHA-256(salt || canonical_cbor(value))` with a 16-byte salt. The value is not in the certificate. An `aco.` token carries one opening: claim id, salt, and the canonical value. A mismatch fails that disclosure only.
+Map key `5` and the `aco.` opening are deprecated and reserved. They stay in this version so an old token still parses. They are removed at v1.0. Do not use them for anything new.
+
+The claim scheme for anything new is the v1.1 Merkle tree. `claims_root` is 32 bytes, and each leaf salt is 32 bytes. See [v1.1](v1.1.md) Claims.
+
+A deprecated claim commitment is `SHA-256(salt || canonical_cbor(value))` with a 16-byte salt. The value is not in the certificate. An `aco.` token carries one opening: claim id, salt, and the canonical value. A mismatch fails that disclosure only. `claimCommitment`, `openToken`, `parseOpenToken`, and `checkDisclosure` in `mergeseal/native` are the deprecated API for that opening.
 
 Undo is `{replaces, reason, at_ms}`. Reason `1` is revoked, `2` superseded, `3` withdrawn. `at_ms` is at least the retired certificate's `issued_at_ms`. If the retired certificate had a seal, the new certificate's seal must verify and cover key `6`. A verifier that has pinned that `at_ms` keeps the retired certificate revoked after the undo certificate is deleted.
 

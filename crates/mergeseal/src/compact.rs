@@ -46,6 +46,27 @@ pub fn verify_compact(token: &str, now_ms: u64, public_key: &[u8]) -> u32 {
     verify_bytes(&bytes, now_ms, public_key)
 }
 
+/// Freshness and expiry use the certificate's `issued_at_ms`.
+/// The signature check is the same as `verify_compact`.
+pub fn verify_compact_as_of_issuance(token: &str, public_key: &[u8]) -> u32 {
+    let Some(bytes) = decode_ac1(token) else {
+        return 0;
+    };
+    let Some(issued) = issued_ms(&bytes) else {
+        return 0;
+    };
+    verify_bytes(&bytes, issued, public_key)
+}
+
+fn issued_ms(bytes: &[u8]) -> Option<u64> {
+    let value = decode(bytes).ok()?;
+    let Cbor::Map(entries) = value else {
+        return None;
+    };
+    let core = lookup(&entries, 3)?;
+    core_times(core).map(|(issued, _, _)| issued)
+}
+
 /// One line: `token now_ms public_key`.
 /// `public_key` is hex or `did:key:z6Mk...`.
 pub fn verify_compact_line(line: &str) -> u32 {
@@ -435,6 +456,16 @@ mod tests {
             &token,
             1_700_000_000_000,
             &public_key
+        )));
+    }
+
+    #[test]
+    fn as_of_issuance_accepts_a_seal_that_is_now_stale() {
+        let (token, public_key) = issued();
+        let stale = verify_compact(&token, 1_800_000_000_000, &public_key);
+        assert!(!compact_passes(stale));
+        assert!(compact_passes(super::verify_compact_as_of_issuance(
+            &token, &public_key
         )));
     }
 }

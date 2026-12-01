@@ -40,8 +40,26 @@ export type LookupAnswer =
 	| { readonly status: "invalid" }
 	| { readonly status: "hit"; readonly row: StatusRow };
 
+export type AsOf = "issuance";
+
+export function freshnessClock(
+	asOf: AsOf | undefined,
+	nowMs: bigint,
+	issuedAtMs: bigint,
+): bigint {
+	switch (asOf) {
+		case undefined:
+			return nowMs;
+		case "issuance":
+			return issuedAtMs;
+		default:
+			return assertNever(asOf);
+	}
+}
+
 export type CheckOptions = {
 	readonly nowMs: bigint;
+	readonly asOf?: AsOf;
 	readonly lookup?: LookupAnswer;
 	readonly warnOnly?: boolean;
 	readonly failClosed?: boolean;
@@ -289,9 +307,14 @@ function localVerdict(
 	const authenticated = sealsVerify(cert, keys) && sealCoversTrust(cert);
 	let state: NativeState = "fresh";
 	let reason: string | undefined;
-	if (options.nowMs >= cert.core.expiresAtMs) {
+	const clock = freshnessClock(
+		options.asOf,
+		options.nowMs,
+		cert.core.issuedAtMs,
+	);
+	if (clock >= cert.core.expiresAtMs) {
 		state = "expired";
-	} else if (options.nowMs >= cert.core.freshUntilMs) {
+	} else if (clock >= cert.core.freshUntilMs) {
 		state = "stale";
 	} else if (
 		options.undoPinMs !== undefined &&

@@ -238,7 +238,7 @@ UCAN, Biscuit, and Macaroons say what is allowed. MergeSeal says which checks pa
 
 ## CI
 
-The Marketplace action is the root `action.yml`. Author is MergeSeal. Branding is a green shield. External repositories use `uses: mergeseal/mergeseal@v0.3.0` after checkout and Node.js 22. A local `dist/cli.js` build is not required. `command` is `gate`, `verify`, or `seal`. `enforce: "true"` fails the job. `keyless: "true"` calls `mergeseal keyless seal` only after the offline gate passes. See docs/github-action.md.
+The Marketplace action is the root `action.yml`. Author is MergeSeal. Branding is a green shield. External repositories use `uses: mergeseal/mergeseal@v0.4.0` after checkout and Node.js 22. A local `dist/cli.js` build is not required. `command` is `gate`, `verify`, or `seal`. `enforce: "true"` fails the job. `keyless: "true"` calls `mergeseal keyless seal` only after the offline gate passes. See docs/github-action.md.
 
 Bitbucket Pipelines uses `integrations/bitbucket/pipe.sh`. `MODE=verify` checks a seal. `MODE=seal` mints one. `OIDC=true` reads `BITBUCKET_STEP_OIDC_TOKEN`. See docs/bitbucket-pipelines.md.
 

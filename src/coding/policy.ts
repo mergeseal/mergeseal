@@ -54,6 +54,7 @@ export type CodingPolicy = {
 	readonly humanKeys: readonly Uint8Array[];
 	readonly verifyTests: boolean;
 	readonly packages: readonly string[];
+	readonly testPaths: readonly string[];
 };
 
 export type SignedPolicy = {
@@ -81,6 +82,7 @@ export type PolicyInput = {
 	readonly humanKeys: readonly Uint8Array[];
 	readonly verifyTests?: boolean;
 	readonly packages?: readonly string[];
+	readonly testPaths?: readonly string[];
 };
 
 export function signPolicy(input: PolicyInput): SignedPolicy {
@@ -242,6 +244,7 @@ function normalizePolicy(input: PolicyInput): CodingPolicy {
 		humanKeys: normalizeKeys(input.humanKeys),
 		verifyTests: input.verifyTests === true,
 		packages: normalizeGlobs(input.packages ?? [], "packages", 0),
+		testPaths: normalizeGlobs(input.testPaths ?? [], "testPaths", 0),
 	};
 }
 
@@ -271,11 +274,14 @@ function policyMap(policy: CodingPolicy): Cbor {
 	if (policy.packages.length > 0) {
 		entries.push([14, cArray(policy.packages.map((item) => cText(item)))]);
 	}
+	if (policy.testPaths.length > 0) {
+		entries.push([15, cArray(policy.testPaths.map((item) => cText(item)))]);
+	}
 	return cMap(entries);
 }
 
 function readPolicy(value: Cbor): CodingPolicy | undefined {
-	const map = readMap(value, [...range(11), 11, 12, 13, 14], range(11));
+	const map = readMap(value, [...range(11), 11, 12, 13, 14, 15], range(11));
 	if (map === undefined || asUint(map.get(0)) !== 1n) {
 		return undefined;
 	}
@@ -293,6 +299,7 @@ function readPolicy(value: Cbor): CodingPolicy | undefined {
 	const humanKeys = readKeys(map.get(10));
 	const verifyTests = readVerifyTests(map.get(13));
 	const packages = readPackages(map.get(14));
+	const testPaths = readPackages(map.get(15));
 	if (
 		policyId === undefined ||
 		allowed === undefined ||
@@ -309,6 +316,7 @@ function readPolicy(value: Cbor): CodingPolicy | undefined {
 		humanKeys === undefined ||
 		verifyTests === undefined ||
 		packages === undefined ||
+		testPaths === undefined ||
 		!isToken(policyId) ||
 		!isToken(issuerId) ||
 		!isToken(issuerKeyId) ||
@@ -332,6 +340,7 @@ function readPolicy(value: Cbor): CodingPolicy | undefined {
 		humanKeys,
 		verifyTests,
 		packages,
+		testPaths,
 	};
 }
 

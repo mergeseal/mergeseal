@@ -2,7 +2,10 @@
  * Test-file bit. One bit is set when a changed path is a test file.
  * The gate stores that bit, not the file list. The test count is separate:
  * an edit flags even when the count stays the same.
+ * Extra patterns come from the policy and are added to the fixed list.
  */
+
+import { globMatch } from "./glob.js";
 
 const TEST_DIRECTORIES = new Set([
 	"test",
@@ -12,9 +15,12 @@ const TEST_DIRECTORIES = new Set([
 	"specs",
 ]);
 
-export function testFilesBit(files: readonly string[]): 0 | 1 {
+export function testFilesBit(
+	files: readonly string[],
+	extra: readonly string[] = [],
+): 0 | 1 {
 	for (const file of files) {
-		if (isTestFile(file)) {
+		if (isTestFile(file) || extra.some((pattern) => globMatch(pattern, file))) {
 			return 1;
 		}
 	}

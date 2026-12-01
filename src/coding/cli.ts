@@ -101,6 +101,7 @@ function signPolicyCommand(flags: Flags, json: boolean): void {
 		humanKeys: humanKeys(flags, config, repo),
 		verifyTests: flags.has("verify-tests") || config?.verifyTests === true,
 		packages: listOr(flags, "package", config?.packages ?? []),
+		testPaths: listOr(flags, "test-path", config?.testPaths ?? []),
 	});
 	const out = optional(flags, "out") ?? configPath(config, repo, "policyFile");
 	if (out !== undefined) {
@@ -230,6 +231,7 @@ function gateCommand(flags: Flags, json: boolean): void {
 		...(optional(flags, "now") === undefined
 			? {}
 			: { nowMs: u64(required(flags, "now"), "now") }),
+		...(flags.has("as-of-issuance") ? { asOf: "issuance" as const } : {}),
 	});
 	const summary = explainVerdict({
 		ok: result.ok,
@@ -308,6 +310,7 @@ type ConfigFile = {
 	readonly agentTouched?: boolean;
 	readonly verifyTests?: boolean;
 	readonly packages?: readonly string[];
+	readonly testPaths?: readonly string[];
 	readonly trustRootFile?: string;
 	readonly issuerPrivateKeyFile?: string;
 	readonly agentPrivateKeyFile?: string;

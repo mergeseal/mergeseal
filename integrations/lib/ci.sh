@@ -129,7 +129,7 @@ mergeseal_cli() {
 	elif command -v mergeseal >/dev/null 2>&1; then
 		mergeseal "$@"
 	else
-		npx --yes mergeseal@0.3.0 "$@"
+		npx --yes mergeseal@0.4.0 "$@"
 	fi
 }
 

@@ -5,6 +5,7 @@
  * the status registry and it does not upload source.
  */
 
+import { type AsOf, freshnessClock } from "../native/hook.js";
 import { issuersFromTrust, type TrustRoot, trustAllows } from "../trust.js";
 import { bytesEqual, concat } from "../v1_1/bytes.js";
 import { parseToken } from "../v1_1/cert.js";
@@ -75,6 +76,7 @@ export type GateOptions = {
 	readonly staged?: boolean;
 	readonly token?: string;
 	readonly nowMs?: bigint;
+	readonly asOf?: AsOf;
 	readonly trust?: TrustRoot;
 	readonly verifyTests?: boolean;
 };
@@ -98,6 +100,7 @@ type GateContext = {
 	readonly repo: string;
 	readonly issuers: readonly IssuerKeyset[];
 	readonly nowMs: bigint;
+	readonly asOf?: AsOf;
 	readonly verifyTests: boolean;
 	readonly trust?: TrustRoot;
 };
@@ -196,6 +199,7 @@ function contextOf(options: GateOptions, nowMs: bigint): GateContext {
 				? options.issuers
 				: issuersFromTrust(options.trust),
 		nowMs,
+		...(options.asOf === undefined ? {} : { asOf: options.asOf }),
 		verifyTests: options.verifyTests === true,
 		...(options.trust === undefined ? {} : { trust: options.trust }),
 	};
@@ -371,9 +375,14 @@ function judgeWork(
 	) {
 		return structural("tampered");
 	}
+	const clock = freshnessClock(
+		context.asOf,
+		context.nowMs,
+		bundle.record.testedAtMs,
+	);
 	const verified = verifyCertificate(bundle.certificate, {
 		issuers: context.issuers,
-		nowMs: context.nowMs,
+		nowMs: clock,
 		claims: bundle.claims,
 	});
 	const recordSigned =
@@ -409,12 +418,12 @@ function judgeWork(
 		);
 	const scanned = secretBit(work.diff);
 	const windowFresh =
-		context.nowMs >= bundle.record.testedAtMs &&
-		context.nowMs - bundle.record.testedAtMs < policy.policy.freshWindowMs;
+		clock >= bundle.record.testedAtMs &&
+		clock - bundle.record.testedAtMs < policy.policy.freshWindowMs;
 	const certFresh =
 		verified.meet !== undefined &&
-		context.nowMs < verified.meet.freshUntilMs &&
-		context.nowMs < verified.meet.expiresAtMs;
+		clock < verified.meet.freshUntilMs &&
+		clock < verified.meet.expiresAtMs;
 	const timeKnown =
 		verified.state === "stale" ||
 		verified.state === "expired" ||
@@ -433,7 +442,7 @@ function judgeWork(
 	);
 	const cosign = cosignState(policy.policy, bundle);
 	const actualDeps = dependencyBit(work.files);
-	const actualTestFiles = testFilesBit(work.files);
+	const actualTestFiles = testFilesBit(work.files, policy.policy.testPaths);
 	const trusted = signature === "pass" && diffMatches;
 	const dropped = baseline !== undefined && bundle.record.testCount < baseline;
 	let testsDetail: TestsDetail = "ok";

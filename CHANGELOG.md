@@ -2,6 +2,16 @@
 
 Copyright 2026 MergeSeal. MergeSeal <team@mergeseal.dev>
 
+## 0.4.0 - 2026-12-01
+
+- Code points are indexed in `docs/registries.md`. `docs/what-a-pass-proves.md` says what a passing check proves in each mode. The v1 JSON certificate is frozen legacy.
+- Native flat commitments are deprecated: map key `5`, the `aco.` opening, and `claimCommitment`, `openToken`, `parseOpenToken`, and `checkDisclosure`. They are not removed. v1.1 Merkle `claims_root`, with 32-byte salts, is the claim scheme for anything new. Key `5` and `aco.` stay reserved until v1.0.
+- npm package `mergeseal`, crate `mergeseal`, and crate `mergeseal-wasm` are `0.4.0`. Consumer action pins are `@v0.4.0`. No certificate wire-format change.
+- New native status lookups use the full 32-byte SHA-256 digest. The 16-byte id stays on the certificate. A stored row without a digest still loads. Two certificates that share that 16-byte prefix do not share status.
+- `--as-of-issuance` checks freshness and expiry at the seal's issuance time. The default still uses `--now`.
+- Coding policy key `15` is an optional list of extra test-path globs, added to the fixed test-file list. A policy that omits the key verifies as before.
+- `caps_bits` has no assigned meaning. Existing seals carry 0 or 1. The field is reserved until v1.0. The compact seal does not state which checks passed.
+
 ## 0.3.0 - 2026-11-30
 
 - GitHub Marketplace Action. `uses: mergeseal/mergeseal@v0.3.0` works out of the box on a Node.js 22 runner after checkout. It does not need a local `dist/cli.js`. The CLI resolves from `MERGESEAL_NODE_CLI`, `./dist/cli.js`, `$GITHUB_ACTION_PATH/dist/cli.js`, `/opt/mergeseal/dist/cli.js`, a `mergeseal` binary on `PATH`, or `npx --yes mergeseal@0.3.0`. `action.yml` names author MergeSeal, sets the green shield branding, and publishes typed inputs and outputs. `enforce` fails the job. `keyless` (and `oidc`) uses the same Fulcio signing path as the coding-gate action, and only after the offline gate passes. Hold and label steps use `mergeseal/mergeseal/.github/actions/coding-gate@v0.3.0` and the same CLI resolution, including `$GITHUB_ACTION_PATH/../../../dist/cli.js` and `npx --yes mergeseal@0.3.0`. They do not need a local `dist/cli.js`.

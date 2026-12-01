@@ -10,6 +10,7 @@ import { fromHex, toHex } from "../v1_1/bytes.js";
 import { readEd25519Key } from "../v1_1/didkey.js";
 import { publicKeyBytesOf } from "../v1_1/ed25519.js";
 import {
+	certificateDigest,
 	claimCommitment,
 	type IssueInput,
 	issueNative,
@@ -169,7 +170,7 @@ async function verifyOnline(
 	const lookup =
 		parsed === undefined
 			? { status: "offline" as const }
-			: await lookupStatus(registry, parsed.id);
+			: await lookupStatus(registry, certificateDigest(parsed.bytes));
 	finishVerify(token, flags, json, lookup);
 }
 
@@ -185,6 +186,7 @@ function finishVerify(
 			optional(flags, "now") === undefined
 				? BigInt(Date.now())
 				: u64(required(flags, "now"), "now"),
+		...(flags.has("as-of-issuance") ? { asOf: "issuance" as const } : {}),
 		lookup,
 		action: actionOf(optional(flags, "action") ?? "use"),
 		...(flags.has("warn-only") ? { warnOnly: true } : {}),

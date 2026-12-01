@@ -9,6 +9,7 @@ import { isToken } from "../v1_1/domain.js";
 import type { NativeUndo } from "./cert.js";
 import {
 	CERT_ID_BYTES,
+	DIGEST_BYTES,
 	forbiddenContent,
 	forbiddenKey,
 	isGradeKey,
@@ -22,6 +23,8 @@ import {
 
 export type StatusRow = {
 	readonly id: Uint8Array;
+	/** Full SHA-256 before the 16-byte wire id. Absent on rows written before this field. */
+	readonly digest?: Uint8Array;
 	readonly subject: Uint8Array;
 	readonly issuedAtMs: bigint;
 	readonly freshnessPinMs: bigint;
@@ -40,6 +43,7 @@ export type SuiteRow = {
 export type Registry = {
 	submitStatus(payload: unknown): StatusRow;
 	readStatus(id: Uint8Array): StatusRow | undefined;
+	readStatusByDigest(digest: Uint8Array): StatusRow | undefined;
 	submitSuite(payload: unknown): SuiteRow;
 	readSuites(subject: Uint8Array): readonly SuiteRow[];
 	setOptIn(subject: Uint8Array, stacks: readonly string[]): void;
@@ -48,6 +52,7 @@ export type Registry = {
 
 const STATUS_KEYS = new Set([
 	"id",
+	"digest",
 	"subject",
 	"issuedAtMs",
 	"undo",
@@ -64,44 +69,99 @@ const SUITE_KEYS = new Set([
 ]);
 
 export function createRegistry(): Registry {
-	const status = new Map<string, StatusRow>();
+	const byDigest = new Map<string, StatusRow>();
+	const legacy = new Map<string, StatusRow>();
 	const suites = new Map<string, SuiteRow>();
 	const optIn = new Map<string, readonly string[]>();
+	function rowsForPrefix(id: Uint8Array): StatusRow[] {
+		const rows: StatusRow[] = [];
+		const old = legacy.get(toHex(id));
+		if (old !== undefined) {
+			rows.push(old);
+		}
+		for (const row of byDigest.values()) {
+			if (bytesEqual(row.id, id)) {
+				rows.push(row);
+			}
+		}
+		return rows;
+	}
+	function remember(row: StatusRow): StatusRow {
+		const stored = copyStatus(row);
+		if (stored.digest === undefined) {
+			legacy.set(toHex(stored.id), stored);
+		} else {
+			byDigest.set(toHex(stored.digest), stored);
+		}
+		return copyStatus(stored);
+	}
 	return {
 		submitStatus(payload: unknown): StatusRow {
 			const row = ingestStatus(payload);
-			const key = toHex(row.id);
-			const existing = status.get(key);
-			if (existing !== undefined) {
-				if (
-					!bytesEqual(existing.subject, row.subject) ||
-					existing.issuedAtMs !== row.issuedAtMs
-				) {
-					throw new NativeError("invalid", "status identity is immutable");
-				}
-				if (row.freshnessPinMs < existing.freshnessPinMs) {
-					throw new NativeError(
-						"invalid",
-						"freshness pin cannot move backward",
-					);
-				}
-				if (
-					existing.undo !== undefined &&
-					(row.undo === undefined || row.undo.atMs < existing.undo.atMs)
-				) {
-					throw new NativeError("invalid", "undo cannot move backward");
-				}
-			}
 			if (row.undo !== undefined && row.undo.atMs < row.issuedAtMs) {
 				throw new NativeError("invalid", "undo at_ms is before issued_at_ms");
 			}
-			const stored = copyStatus(row);
-			status.set(key, stored);
-			return copyStatus(stored);
+			if (row.digest !== undefined) {
+				const existing = byDigest.get(toHex(row.digest));
+				if (existing !== undefined) {
+					assertCanUpdate(existing, row);
+					return remember(row);
+				}
+				const old = legacy.get(toHex(row.id));
+				if (
+					old !== undefined &&
+					bytesEqual(old.subject, row.subject) &&
+					old.issuedAtMs === row.issuedAtMs
+				) {
+					assertCanUpdate(old, row);
+					legacy.delete(toHex(row.id));
+					return remember(row);
+				}
+				return remember(row);
+			}
+			const matches = rowsForPrefix(row.id);
+			if (matches.length > 1) {
+				throw new NativeError("invalid", "cert id is ambiguous");
+			}
+			const existing = matches[0];
+			if (existing === undefined) {
+				return remember(row);
+			}
+			assertCanUpdate(existing, row);
+			return remember(
+				existing.digest === undefined
+					? row
+					: { ...row, digest: existing.digest },
+			);
 		},
 		readStatus(id: Uint8Array): StatusRow | undefined {
-			const row = status.get(toHex(id));
+			if (id.length !== CERT_ID_BYTES) {
+				return undefined;
+			}
+			const matches = rowsForPrefix(id);
+			if (matches.length !== 1) {
+				return undefined;
+			}
+			const row = matches[0];
 			return row === undefined ? undefined : copyStatus(row);
+		},
+		readStatusByDigest(digest: Uint8Array): StatusRow | undefined {
+			if (digest.length !== DIGEST_BYTES) {
+				return undefined;
+			}
+			const exact = byDigest.get(toHex(digest));
+			if (exact !== undefined) {
+				return copyStatus(exact);
+			}
+			const matches = rowsForPrefix(digest.subarray(0, CERT_ID_BYTES));
+			if (matches.length !== 1) {
+				return undefined;
+			}
+			const only = matches[0];
+			if (only === undefined || only.digest !== undefined) {
+				return undefined;
+			}
+			return copyStatus(only);
 		},
 		submitSuite(payload: unknown): SuiteRow {
 			const row = ingestSuite(payload);
@@ -174,6 +234,16 @@ export function ingestStatus(payload: unknown): StatusRow {
 		}
 	}
 	const id = parseHex(payload.id, CERT_ID_BYTES, "id");
+	const digest =
+		payload.digest === undefined
+			? undefined
+			: parseHex(payload.digest, DIGEST_BYTES, "digest");
+	if (
+		digest !== undefined &&
+		!bytesEqual(digest.subarray(0, CERT_ID_BYTES), id)
+	) {
+		throw new NativeError("invalid", "digest prefix must equal the cert id");
+	}
 	const subject = parseHex(payload.subject, SUBJECT_BYTES, "subject");
 	const issuedAtMs = parseUint(payload.issuedAtMs, "issuedAtMs");
 	const freshnessPinMs = parseUint(payload.freshnessPinMs, "freshnessPinMs");
@@ -181,12 +251,31 @@ export function ingestStatus(payload: unknown): StatusRow {
 	const undo = parseUndo(payload.undo, id);
 	return {
 		id,
+		...(digest === undefined ? {} : { digest }),
 		subject,
 		issuedAtMs,
 		freshnessPinMs,
 		trustedKeyIds,
 		...(undo === undefined ? {} : { undo }),
 	};
+}
+
+function assertCanUpdate(existing: StatusRow, row: StatusRow): void {
+	if (
+		!bytesEqual(existing.subject, row.subject) ||
+		existing.issuedAtMs !== row.issuedAtMs
+	) {
+		throw new NativeError("invalid", "status identity is immutable");
+	}
+	if (row.freshnessPinMs < existing.freshnessPinMs) {
+		throw new NativeError("invalid", "freshness pin cannot move backward");
+	}
+	if (
+		existing.undo !== undefined &&
+		(row.undo === undefined || row.undo.atMs < existing.undo.atMs)
+	) {
+		throw new NativeError("invalid", "undo cannot move backward");
+	}
 }
 
 export function ingestSuite(payload: unknown): SuiteRow {
@@ -389,6 +478,7 @@ function parseToken(value: unknown, label: string): string {
 function copyStatus(row: StatusRow): StatusRow {
 	return {
 		id: row.id.slice(),
+		...(row.digest === undefined ? {} : { digest: row.digest.slice() }),
 		subject: row.subject.slice(),
 		issuedAtMs: row.issuedAtMs,
 		freshnessPinMs: row.freshnessPinMs,

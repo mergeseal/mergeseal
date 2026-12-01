@@ -100,6 +100,37 @@ describe("native certificate", () => {
 		assert.equal(checked.network, false);
 	});
 
+	it("checks freshness at issuance only when asked", () => {
+		const issued = issueNative({
+			subject,
+			issuedAtMs: 1_000n,
+			freshUntilMs: 2_000n,
+			expiresAtMs: 3_000n,
+			seals: [
+				{
+					privateKey: issuer.privateKey,
+					kid: issuer.publicKey,
+					covers: [2, 3],
+				},
+			],
+		});
+		const keys = new Map([[kidHex(issuer.publicKey), issuer.publicKey]]);
+		const later = checkCertificate(issued.token, {
+			nowMs: 2_500n,
+			requireSeal: true,
+			keys,
+		});
+		assert.equal(later.state, "stale");
+		const audited = checkCertificate(issued.token, {
+			nowMs: 2_500n,
+			asOf: "issuance",
+			requireSeal: true,
+			keys,
+		});
+		assert.equal(audited.ok, true);
+		assert.equal(audited.state, "fresh");
+	});
+
 	it("parses an unsealed cert and fails a trust check", () => {
 		const issued = issueNative({
 			subject,
@@ -299,6 +330,52 @@ describe("status registry", () => {
 			trustedKeyIds: [key],
 		};
 	}
+
+	it("reads a legacy row by the 16-byte id and by a full digest", () => {
+		const registry = createRegistry();
+		registry.submitStatus(validRow());
+		const idBytes = bytes(16, 0x55);
+		assert.equal(registry.readStatus(idBytes)?.freshnessPinMs, 1000n);
+		const digest = new Uint8Array(32);
+		digest.set(idBytes);
+		digest[31] = 9;
+		assert.equal(registry.readStatusByDigest(digest)?.issuedAtMs, 1000n);
+	});
+
+	it("does not cross-apply status when 16-byte prefixes collide", () => {
+		const registry = createRegistry();
+		const prefix = bytes(16, 0x11);
+		const digestA = new Uint8Array(32);
+		const digestB = new Uint8Array(32);
+		digestA.set(prefix);
+		digestB.set(prefix);
+		digestA[31] = 1;
+		digestB[31] = 2;
+		registry.submitStatus({
+			id: hex(prefix),
+			digest: hex(digestA),
+			subject: hex(bytes(32, 0x21)),
+			issuedAtMs: "1000",
+			freshnessPinMs: "1000",
+			trustedKeyIds: [],
+			undo: { replaces: hex(prefix), reason: 1, atMs: "1500" },
+		});
+		registry.submitStatus({
+			id: hex(prefix),
+			digest: hex(digestB),
+			subject: hex(bytes(32, 0x22)),
+			issuedAtMs: "2000",
+			freshnessPinMs: "2000",
+			trustedKeyIds: [],
+		});
+		assert.equal(registry.readStatus(prefix), undefined);
+		assert.equal(registry.readStatusByDigest(digestA)?.undo?.reason, 1);
+		assert.equal(registry.readStatusByDigest(digestB)?.undo, undefined);
+		const other = new Uint8Array(32);
+		other.set(prefix);
+		other[31] = 3;
+		assert.equal(registry.readStatusByDigest(other), undefined);
+	});
 
 	it("stores only the status fields", () => {
 		const registry = createRegistry();

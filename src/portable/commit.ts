@@ -12,6 +12,7 @@ import { decodeBase64 } from "../keyless/asn1.js";
 import { verifyKeyless as verifyKeylessBundle } from "../keyless/bundle.js";
 import { KeylessUsageError, KeylessVerifyError } from "../keyless/errors.js";
 import { sealsVerify } from "../native/cert.js";
+import { type AsOf, freshnessClock } from "../native/hook.js";
 import { base64UrlDecodeStrict } from "../v1_1/b64.js";
 import { bytesEqual, fromHex, toHex, utf8 } from "../v1_1/bytes.js";
 import { sha256 } from "../v1_1/domain.js";
@@ -53,6 +54,7 @@ export type Trust =
 
 export type CommitInput = {
 	readonly nowMs: number;
+	readonly asOf?: AsOf;
 	readonly message: string;
 	readonly diff: string;
 	readonly bundle?: unknown;
@@ -136,7 +138,11 @@ function verifyEd25519Trust(
 	if (!sealsVerify(compact.cert, keys)) {
 		return outcome(false, "bad_signature", "ed25519");
 	}
-	const now = BigInt(input.nowMs);
+	const now = freshnessClock(
+		input.asOf,
+		BigInt(input.nowMs),
+		compact.cert.core.issuedAtMs,
+	);
 	if (now >= compact.cert.core.expiresAtMs) {
 		return outcome(false, "expired", "ed25519");
 	}
