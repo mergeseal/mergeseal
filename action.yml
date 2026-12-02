@@ -178,7 +178,7 @@ runs:
       run: bash "$GITHUB_ACTION_PATH/integrations/github/run.sh"
     - name: Hold an uncertified pull request
       if: "always() && inputs.command == 'gate' && (inputs.hold == 'true' || inputs.label == 'true')"
-      uses: mergeseal/mergeseal/.github/actions/coding-gate@v0.4.0
+      uses: ./.github/actions/coding-gate
       with:
         warn-only: "${{ inputs.enforce == 'false' || inputs.warn-only == 'true' }}"
         rev: "${{ inputs.rev }}"

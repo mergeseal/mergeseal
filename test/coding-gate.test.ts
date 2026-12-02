@@ -1,18 +1,9 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import {
-	existsSync,
-	mkdirSync,
-	mkdtempSync,
-	readFileSync,
-	realpathSync,
-	symlinkSync,
-	writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
-import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
 	CHECKS,
@@ -923,7 +914,6 @@ describe("coding gate", () => {
 		const dir = mkdtempSync(join(tmpdir(), "gate-action-"));
 		const bin = join(dir, "bin");
 		mkdirSync(bin);
-		localCli(dir);
 		writeFileSync(
 			join(bin, "node"),
 			'#!/bin/sh\nif [ "$1" = "dist/cli.js" ] && [ "$2" = "gate" ]; then\n  printf \'%s\\0\' "$@" > "$GATE_ARGV"\n  printf \'%s\\n\' \'{}\'\nfi\nexit 0\n',
@@ -937,7 +927,6 @@ describe("coding gate", () => {
 			env: {
 				...process.env,
 				PATH: `${bin}:${process.env.PATH ?? ""}`,
-				GITHUB_ACTION_PATH: actionDir,
 				GATE_ARGV: argvFile,
 				RUNNER_TEMP: dir,
 				GATE_REV: injected,
@@ -986,7 +975,6 @@ describe("coding gate", () => {
 		const dir = mkdtempSync(join(tmpdir(), "gate-action-exit-"));
 		const bin = join(dir, "bin");
 		mkdirSync(bin);
-		localCli(dir);
 		writeFileSync(
 			join(bin, "node"),
 			[
@@ -1008,7 +996,6 @@ describe("coding gate", () => {
 		const env = {
 			...process.env,
 			PATH: `${bin}:${process.env.PATH ?? ""}`,
-			GITHUB_ACTION_PATH: actionDir,
 			REAL_NODE: process.execPath,
 			RUNNER_TEMP: dir,
 			GATE_REV: "HEAD",
@@ -1044,7 +1031,6 @@ describe("coding gate", () => {
 		const dir = mkdtempSync(join(tmpdir(), "gate-action-warn-keyless-"));
 		const bin = join(dir, "bin");
 		mkdirSync(bin);
-		localCli(dir);
 		writeFileSync(
 			join(bin, "node"),
 			[
@@ -1068,7 +1054,6 @@ describe("coding gate", () => {
 			env: {
 				...process.env,
 				PATH: `${bin}:${process.env.PATH ?? ""}`,
-				GITHUB_ACTION_PATH: actionDir,
 				REAL_NODE: process.execPath,
 				RUNNER_TEMP: dir,
 				GATE_REV: "HEAD",
@@ -1086,239 +1071,6 @@ describe("coding gate", () => {
 		assert.equal(
 			spawnSync("test", ["!", "-e", join(dir, "keyless-invoked")]).status,
 			0,
-		);
-	});
-
-	it("resolves the action checkout CLI when the workspace has no dist/cli.js", () => {
-		const action = readFileSync(
-			new URL("../.github/actions/coding-gate/action.yml", import.meta.url),
-			"utf8",
-		);
-		assert.equal(action.includes("node dist/cli.js"), false);
-		const script = runScripts(action)[0] ?? "";
-		const layout = actionLayout();
-		const consumer = mkdtempSync(join(tmpdir(), "gate-consumer-"));
-		writeFileSync(join(layout.root, "dist/cli.js"), "");
-		const bin = join(consumer, "bin");
-		mkdirSync(bin);
-		const argvFile = join(consumer, "argv");
-		writeFileSync(
-			join(bin, "node"),
-			[
-				"#!/bin/sh",
-				'if [ "$2" = "gate" ]; then',
-				'  printf \'%s\\0\' "$@" > "$GATE_ARGV"',
-				"  printf '%s\\n' '{}'",
-				"  exit 0",
-				"fi",
-				'exec "$REAL_NODE" "$@"',
-				"",
-			].join("\n"),
-			{ mode: 0o755 },
-		);
-		const ran = spawnSync("bash", ["-c", script], {
-			cwd: consumer,
-			encoding: "utf8",
-			env: {
-				...process.env,
-				PATH: `${bin}:/usr/bin:/bin`,
-				GITHUB_ACTION_PATH: layout.action,
-				REAL_NODE: process.execPath,
-				RUNNER_TEMP: consumer,
-				GATE_ARGV: argvFile,
-				...gateEnv(consumer),
-			},
-		});
-		assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
-		const argv = readFileSync(argvFile, "utf8").split("\0").filter(Boolean);
-		assert.match(argv[0] ?? "", /\/\.\.\/\.\.\/\.\.\/dist\/cli\.js$/u);
-		assert.equal(
-			realpathSync(argv[0] ?? ""),
-			realpathSync(join(layout.root, "dist/cli.js")),
-		);
-		assert.equal(existsSync(join(consumer, "dist/cli.js")), false);
-	});
-
-	it("falls back to npx mergeseal@0.4.0 when no CLI file exists", () => {
-		const script =
-			runScripts(
-				readFileSync(
-					new URL("../.github/actions/coding-gate/action.yml", import.meta.url),
-					"utf8",
-				),
-			)[0] ?? "";
-		const layout = actionLayout();
-		const consumer = mkdtempSync(join(tmpdir(), "gate-npx-"));
-		const bin = join(consumer, "bin");
-		mkdirSync(bin);
-		const argvFile = join(consumer, "npx-argv");
-		writeFileSync(
-			join(bin, "npx"),
-			[
-				"#!/bin/sh",
-				'printf \'%s\\0\' "$@" > "$GATE_ARGV"',
-				'printf \'%s\\n\' \'{"ok":true,"summary":"clean"}\'',
-				"exit 0",
-				"",
-			].join("\n"),
-			{ mode: 0o755 },
-		);
-		writeFileSync(
-			join(bin, "node"),
-			["#!/bin/sh", 'exec "$REAL_NODE" "$@"', ""].join("\n"),
-			{ mode: 0o755 },
-		);
-		const ran = spawnSync("bash", ["-c", script], {
-			cwd: consumer,
-			encoding: "utf8",
-			env: {
-				...process.env,
-				PATH: `${bin}:/usr/bin:/bin`,
-				GITHUB_ACTION_PATH: layout.action,
-				REAL_NODE: process.execPath,
-				RUNNER_TEMP: consumer,
-				GATE_ARGV: argvFile,
-				...gateEnv(consumer),
-			},
-		});
-		assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
-		const argv = readFileSync(argvFile, "utf8").split("\0").filter(Boolean);
-		assert.deepEqual(argv.slice(0, 3), ["--yes", "mergeseal@0.4.0", "gate"]);
-		assert.equal(existsSync(join(consumer, "dist/cli.js")), false);
-		assert.equal(existsSync(join(layout.root, "dist/cli.js")), false);
-	});
-
-	it("holds a pull request through the action checkout when dist/cli.js is absent", async () => {
-		const built = await import(
-			pathToFileURL(
-				fileURLToPath(new URL("../dist/coding/hold.js", import.meta.url)),
-			).href
-		);
-		const helper = await import(
-			pathToFileURL(
-				fileURLToPath(new URL("../integrations/lib/hold.mjs", import.meta.url)),
-			).href
-		);
-		const plan = JSON.stringify({
-			hold: true,
-			label: "agent-cert:hold",
-			requestReview: false,
-			add: [
-				{
-					name: "sealed: tests ran, no test files modified",
-					color: "#1F6F50",
-					description: "Tests ran and no test files were modified",
-				},
-			],
-			remove: ["unsealed"],
-		});
-		assert.equal(helper.holdDecision(plan), built.holdDecision(plan));
-		assert.equal(
-			helper.formatLabelEdits(plan, "unsealed\n"),
-			built.formatLabelEdits(plan, "unsealed\n"),
-		);
-		assert.equal(
-			helper.encodeLabelName("sealed: tests ran, no test files modified"),
-			built.encodeLabelName("sealed: tests ran, no test files modified"),
-		);
-		assert.equal(
-			helper.labelCreateBody("name", "#1F6F50", "detail"),
-			built.labelCreateBody("name", "#1F6F50", "detail"),
-		);
-		assert.equal(
-			helper.labelUpdateBody("#1F6F50", "detail"),
-			built.labelUpdateBody("#1F6F50", "detail"),
-		);
-		assert.equal(helper.labelAttachBody("name"), built.labelAttachBody("name"));
-
-		const script =
-			runScripts(
-				readFileSync(
-					new URL("../.github/actions/coding-gate/action.yml", import.meta.url),
-					"utf8",
-				),
-			)[0] ?? "";
-		const layout = actionLayout();
-		const consumer = mkdtempSync(join(tmpdir(), "gate-hold-"));
-		const bin = join(consumer, "bin");
-		mkdirSync(bin);
-		const cliLog = join(consumer, "cli-log");
-		const ghLog = join(consumer, "gh-log");
-		writeFileSync(
-			join(bin, "mergeseal"),
-			[
-				"#!/bin/sh",
-				'printf \'%s\\0\' "$@" >> "$CLI_LOG"',
-				'if [ "$1" = "hold" ]; then',
-				'  printf \'%s\\n\' \'{"hold":true,"label":"agent-cert:hold","requestReview":false}\'',
-				"  exit 0",
-				"fi",
-				'printf \'%s\\n\' \'{"ok":true,"summary":"clean"}\'',
-				"exit 0",
-				"",
-			].join("\n"),
-			{ mode: 0o755 },
-		);
-		writeFileSync(
-			join(bin, "gh"),
-			[
-				"#!/bin/sh",
-				'printf \'%s\\n\' "$*" >> "$GH_LOG"',
-				'if [ "$1" = "pr" ] && [ "$2" = "view" ]; then',
-				"  printf '%s\\n' false",
-				"fi",
-				"exit 0",
-				"",
-			].join("\n"),
-			{ mode: 0o755 },
-		);
-		writeFileSync(
-			join(bin, "node"),
-			["#!/bin/sh", 'exec "$REAL_NODE" "$@"', ""].join("\n"),
-			{ mode: 0o755 },
-		);
-		const ran = spawnSync("bash", ["-c", script], {
-			cwd: consumer,
-			encoding: "utf8",
-			env: {
-				...process.env,
-				PATH: `${bin}:/usr/bin:/bin`,
-				GITHUB_ACTION_PATH: layout.action,
-				REAL_NODE: process.execPath,
-				RUNNER_TEMP: consumer,
-				CLI_LOG: cliLog,
-				GH_LOG: ghLog,
-				...gateEnv(consumer),
-				GATE_HOLD: "true",
-				GATE_PR_NUMBER: "17",
-				GATE_REPOSITORY: "mergeseal/mergeseal",
-			},
-		});
-		assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
-		const cli = readFileSync(cliLog, "utf8");
-		assert.match(cli, /hold/);
-		assert.match(readFileSync(ghLog, "utf8"), /pr edit 17/);
-		assert.equal(existsSync(join(consumer, "dist/cli.js")), false);
-		const holdModule = spawnSync(
-			"bash",
-			[
-				"-c",
-				'source "$GITHUB_ACTION_PATH/../../../integrations/lib/ci.sh"; mergeseal_hold_module',
-			],
-			{
-				cwd: consumer,
-				encoding: "utf8",
-				env: {
-					...process.env,
-					GITHUB_ACTION_PATH: layout.action,
-				},
-			},
-		);
-		assert.equal(holdModule.status, 0, holdModule.stderr);
-		assert.match(holdModule.stdout, /integrations\/lib\/hold\.mjs/u);
-		assert.equal(
-			realpathSync(holdModule.stdout.trim()),
-			realpathSync(join(layout.root, "integrations/lib/hold.mjs")),
 		);
 	});
 
@@ -3439,47 +3191,6 @@ function assertSafeHold(source: string, printsVerdict: boolean): void {
 		const hold = source.indexOf('"$GATE_HOLD"', summary);
 		assert.ok(summary !== -1 && hold > summary);
 	}
-}
-
-const actionDir = fileURLToPath(
-	new URL("../.github/actions/coding-gate/", import.meta.url),
-);
-
-function localCli(dir: string): void {
-	mkdirSync(join(dir, "dist"), { recursive: true });
-	writeFileSync(join(dir, "dist/cli.js"), "");
-}
-
-function gateEnv(dir: string): Record<string, string> {
-	return {
-		GATE_REV: "HEAD",
-		GATE_BASE: "",
-		GATE_NOW: "",
-		GATE_JWKS: join(dir, "missing-jwks"),
-		GATE_WARN_ONLY: "false",
-		GATE_HOLD: "false",
-		GATE_LABEL: "",
-		GATE_KEYLESS: "false",
-		GATE_PR_NUMBER: "",
-		GATE_REPOSITORY: "",
-	};
-}
-
-function actionLayout(): { root: string; action: string } {
-	const root = mkdtempSync(join(tmpdir(), "gate-action-root-"));
-	const action = join(root, ".github/actions/coding-gate");
-	mkdirSync(action, { recursive: true });
-	mkdirSync(join(root, "integrations/lib"), { recursive: true });
-	mkdirSync(join(root, "dist"), { recursive: true });
-	const realLib = fileURLToPath(
-		new URL("../integrations/lib/", import.meta.url),
-	);
-	symlinkSync(join(realLib, "ci.sh"), join(root, "integrations/lib/ci.sh"));
-	symlinkSync(
-		join(realLib, "hold.mjs"),
-		join(root, "integrations/lib/hold.mjs"),
-	);
-	return { root, action };
 }
 
 function runScripts(source: string): string[] {

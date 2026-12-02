@@ -238,11 +238,9 @@ UCAN, Biscuit, and Macaroons say what is allowed. MergeSeal says which checks pa
 
 ## CI
 
-The Marketplace action is the root `action.yml`. Author is MergeSeal. Branding is a green shield. External repositories use `uses: mergeseal/mergeseal@v0.4.0` after checkout and Node.js 22. A local `dist/cli.js` build is not required. `command` is `gate`, `verify`, or `seal`. `enforce: "true"` fails the job. `keyless: "true"` calls `mergeseal keyless seal` only after the offline gate passes. See docs/github-action.md.
+The Marketplace action is the root `action.yml`. Author is MergeSeal. Branding is a green shield. `command` is `gate`, `verify`, or `seal`. `enforce: "true"` fails the job. `keyless: "true"` calls `mergeseal keyless seal` only after the offline gate passes. Build `dist/cli.js` first. See docs/github-action.md.
 
 Bitbucket Pipelines uses `integrations/bitbucket/pipe.sh`. `MODE=verify` checks a seal. `MODE=seal` mints one. `OIDC=true` reads `BITBUCKET_STEP_OIDC_TOKEN`. See docs/bitbucket-pipelines.md.
-
-OpenCode 2 loads `integrations/opencode-plugin` (`mergeseal-opencode`) from `plugins` in `opencode.json`. The default export is `{ id, setup }`. OpenCode 1 uses `.opencode/plugins/mergeseal.ts` with `export { default } from "mergeseal-opencode/v1"`. Do not put that subpath in `plugins`; OpenCode reads a slash there as a GitHub repo. `setup` registers `shell` `create.before`, which sets `GIT_CONFIG_COUNT` so Git uses a temp `commit-msg`. The shell command is unchanged. The hook calls `mergeseal portable hook emit` only when `MERGESEAL_KEY` is set. `OPENCODE_MERGESEAL=0` skips the seal. The hook exits 0 when `mergeseal` or the key is missing. Keyless CI signing is the GitHub Action, not this hook.
 
 ## Ecosystem
 

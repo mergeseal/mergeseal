@@ -103,7 +103,76 @@ npm run build
 npx mergeseal native quickstart --json
 ```
 
-Exit 0 and `"network": false`, `"withinBudget": true`, `"authenticated": true`. The canonical core plus one seal is at most 192 bytes. The same walk-through is in [spec/quickstart.md](spec/quickstart.md).
+```json
+{
+	"ok": true,
+	"parsed": true,
+	"authenticated": true,
+	"state": "fresh",
+	"blocks": false,
+	"registry": "offline",
+	"synced": false,
+	"network": false,
+	"bytes": 185,
+	"id": "cf1c7888163840987d85303b73c9a442",
+	"warnOnly": true,
+	"budget": 192,
+	"withinBudget": true
+}
+```
+
+Exit 0. The same walk-through is in [spec/quickstart.md](spec/quickstart.md). What a pass proves is in [docs/what-a-pass-proves.md](docs/what-a-pass-proves.md).
+
+```sh
+DEMO=$(mktemp -d)
+git -C "$DEMO" init -q
+git -C "$DEMO" config user.email team@mergeseal.dev
+git -C "$DEMO" config user.name MergeSeal
+git -C "$DEMO" config commit.gpgsign false
+printf 'base\n' > "$DEMO/README"
+git -C "$DEMO" add README
+git -C "$DEMO" commit -q -m base
+npx mergeseal keygen --json > "$DEMO/issuer.json"
+npx mergeseal keygen --json > "$DEMO/agent.json"
+node --input-type=module -e '
+import { readFileSync, writeFileSync } from "node:fs";
+const demo = process.argv[1];
+for (const name of ["issuer", "agent"]) {
+  const key = JSON.parse(readFileSync(`${demo}/${name}.json`, "utf8"));
+  writeFileSync(`${demo}/${name}.key`, key.privateKey + "\n");
+}
+' "$DEMO"
+printf '%s\n' '{"policyId":"repo","issuerId":"local","issuerKeyId":"ed-1","allowedPaths":["src/**"],"maxFiles":10,"maxLines":100,"testCommand":"true","freshWindowMs":"60000","issuerPrivateKeyFile":"issuer.key","agentPrivateKeyFile":"agent.key","issuerJwksFile":"issuer.jwks","policyFile":"policy.acp"}' > "$DEMO/agent-cert.json"
+# policy sign writes issuer.jwks
+npx mergeseal policy sign --repo "$DEMO" --config "$DEMO/agent-cert.json" > "$DEMO/policy.out"
+mkdir -p "$DEMO/src"
+printf 'hello\n' > "$DEMO/src/a.txt"
+git -C "$DEMO" add src/a.txt
+npx mergeseal hook run --repo "$DEMO" --config "$DEMO/agent-cert.json" --now 1700000000000 > "$DEMO/hook.out"
+printf 'add source\n' > "$DEMO/COMMIT_MSG"
+npx mergeseal hook stamp --repo "$DEMO" --message-file "$DEMO/COMMIT_MSG" > "$DEMO/stamp.out"
+git -C "$DEMO" commit -q -F "$DEMO/COMMIT_MSG"
+npx mergeseal gate --repo "$DEMO" --rev HEAD --now 1700000000000 --issuer-jwks "$DEMO/issuer.jwks"
+```
+
+Example output for that fixture (`src/a.txt`, test command `true`, issuer key id `ed-1`, `--now 1700000000000`):
+
+```text
+Certificate check: pass
+Checked 1 commit, 0 failed.
+Signature: pass. The certificate and the coding record both verify.
+Trust root: pass. This check did not find a retired key signing at or after its cutoff.
+Freshness: pass. This check did not find a stale test time.
+Diff match: pass. The commit diff matches the certificate.
+Blast radius: pass. This check did not find a change outside the caps.
+Test-count floor: pass. The recorded test count does not drop below the baseline.
+Dependency flag: pass. This check did not find an unsigned lockfile or manifest change.
+Test-file flag: pass. This check did not find an unsigned test-file edit.
+Human co-sign: pass. A required co-signature is present, or none is required.
+Revocation: pass. This check did not find a revoked certificate.
+Checks: pass. This check did not find missing check evidence.
+Secret scan: pass. This check did not find a common key pattern.
+```
 
 ### CLI
 
@@ -121,7 +190,7 @@ Exit 0 is verified, exit 1 is a policy or verify failure, and exit 2 is a usage 
 
 ### GitHub Action
 
-The Marketplace action is the root `action.yml`. Its name is MergeSeal, the author is MergeSeal, and the branding is a green shield. It runs on the runner. It does not upload source, prompts, diffs, or claim values. An external repository uses `mergeseal/mergeseal@v0.4.0` after checkout and Node.js 22. It does not need a local `dist/cli.js`. The full input list is in [docs/github-action.md](docs/github-action.md).
+The Marketplace action is the root `action.yml`. Its name is MergeSeal, the author is MergeSeal, and the branding is a green shield. It runs on the runner. It does not upload source, prompts, diffs, or claim values. Build `dist/cli.js` first. The full input list is in [docs/github-action.md](docs/github-action.md).
 
 `command` is `gate`, `verify`, or `seal`. `enforce: "true"` fails the job when the check fails. `enforce: "false"` prints the failure and exits 0. `warn-only: "true"` is that same non-enforcing path, and it cannot be combined with `enforce: "true"`.
 
@@ -140,13 +209,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - uses: mergeseal/mergeseal@v0.4.0
+      - run: npm ci
+      - run: npm run build
+      - uses: ./
         with:
           command: gate
           enforce: "true"
 ```
 
-Set `hold: "true"` to label and draft an uncertified pull request until a receipt is attached. `label: "true"` applies the status label and does not draft. That path runs `mergeseal/mergeseal/.github/actions/coding-gate@v0.4.0` and needs `pull-requests: write`. It uses the same CLI resolution as the root action and does not need a local `dist/cli.js`. Keyless signing adds `id-token: write` and `keyless: "true"`.
+Set `hold: "true"` to label and draft an uncertified pull request until a receipt is attached. That path also runs `.github/actions/coding-gate` and needs `pull-requests: write`. Keyless signing adds `id-token: write` and `keyless: "true"`. The released composite action remains `mergeseal/mergeseal/.github/actions/coding-gate@v0.2.0`.
 
 ```yaml
 permissions:
@@ -160,14 +231,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - uses: mergeseal/mergeseal@v0.4.0
+      - run: npm ci
+      - run: npm run build
+      - uses: ./
         with:
           command: gate
           enforce: "true"
           keyless: "true"
 ```
 
-Checkout and Node.js 22 are the prerequisites. The action does not need a local `dist/cli.js`.
+Publishing this action to the GitHub Marketplace is a separate maintainer step. This repository does not publish it.
 
 ### Bitbucket Pipelines
 
@@ -186,18 +259,6 @@ Checkout and Node.js 22 are the prerequisites. The action does not need a local 
 ```
 
 The step runs `integrations/bitbucket/pipe.sh` in the checkout. It does not pull an image. This repository does not publish `mergeseal/bitbucket-pipe`.
-
-### OpenCode
-
-`integrations/opencode-plugin/` is the `mergeseal-opencode` package. Add it to `opencode.json`:
-
-```json
-{
-	"plugins": ["mergeseal-opencode"]
-}
-```
-
-OpenCode 2 loads that package. OpenCode 1 uses a local `.opencode/plugins/mergeseal.ts` that imports `mergeseal-opencode/v1`. Do not put that subpath in `plugins`. The plugin points Git at a `commit-msg` hook with `GIT_CONFIG_COUNT` and `core.hooksPath`. It does not edit the shell command. The hook needs `MERGESEAL_KEY`. `OPENCODE_MERGESEAL=0` skips the seal. Keyless signing in CI stays on the GitHub Action. `mergeseal-opencode@0.1.0` is published on npm. Details are in [integrations/opencode-plugin/README.md](integrations/opencode-plugin/README.md).
 
 ### Cursor, Claude Code, Codex, and Windsurf
 
